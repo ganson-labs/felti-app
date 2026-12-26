@@ -12,18 +12,17 @@ import * as NodePath from "node:path";
 import {
   answers,
   asked,
-  bringAgent,
   FELTI,
   home,
   line,
   mac,
+  meet,
   photograph,
   publish,
   quit,
   received,
   state,
   step,
-  talk,
   told,
   trial,
   until,
@@ -64,24 +63,23 @@ await trial(async () => {
   await line();
   await answers(version);
   await quit();
-  bringAgent();
   const alone = copies();
   console.log(alone.join("\n"));
 
   /** One Felti, open, with its conversation. */
-  let conversation;
   async function still(which) {
     await answers(which);
-    await conversation?.kept();
     NodeAssert.deepEqual(copies(), alone, "a second Felti appeared");
+    await conversation.reopen();
   }
 
   step("The same version, closed: the line only opens it");
   const before = downloads();
   await line({ says: /0\.2\.\d+ is already installed and open/ });
   NodeAssert.equal(downloads(), before, "it was downloaded once more");
-  await still(version);
-  conversation = await talk(FELTI);
+  await answers(version);
+  await quit();
+  const conversation = await meet();
 
   step("A file of the program is gone: the line repairs it");
   await quit();
@@ -100,11 +98,11 @@ await trial(async () => {
   NodeAssert.match(said, new RegExp(`${version} is here already. Putting ${next} in its place`));
   const goOn = "Continue where you left off";
   await until("the agent to go on", told(goOn));
+  await photograph("over-an-older-one", 3);
   await still(next);
   const heard = NodeFS.readFileSync(received, "utf8");
   for (const words of [goOn, "do: run 600"])
     NodeAssert.equal(heard.split(words).length - 1, 1, `the agent heard: ${words}`);
-  await photograph("over-an-older-one", 3);
 
   step(`${next} is newer than ${version}, the released one, and works: it stays`);
   publish(files, version);

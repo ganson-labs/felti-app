@@ -214,26 +214,6 @@ export async function command(app, ...args) {
   NodeAssert.equal(code, 0, `${app.command} ${args.join(" ")}: ${said}`);
   return said;
 }
-/** A project with a conversation in it, begun and continued from the terminal. */
-export async function talk(app) {
-  const project = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), `${app.command}-project-`));
-  await command(app, "project", "add", project);
-  const word = `Kept by ${app.command}`;
-  const agent = ["--provider", "recorder", "--model", "recorder"];
-  const started = await command(app, "thread", "start", project, `do: say ${word}`, ...agent);
-  const id = started.trim().split(/\s+/).at(-1);
-  const conversation = {
-    begin: (text) => command(app, "thread", "send", id, text),
-    shown: () => command(app, "thread", "show", id, "--messages", "50"),
-    /** Whether the text is an answer in it, and not only a part of what was asked. */
-    says: async (text) =>
-      (await conversation.shown()).replaceAll(/do: \w+ .*/g, "").includes(text),
-    kept: () => until(`the conversation in ${app.name}`, () => conversation.says(word), 60),
-  };
-  await conversation.kept();
-  return conversation;
-}
-
 /** Opens Felti so that this program can use its window, and answers with the ways to do that. */
 export async function openWindow() {
   const child = NodeChildProcess.spawn(
@@ -309,6 +289,28 @@ export async function openWindow() {
     );
   }
   return { ask, press, says, tell };
+}
+
+/** The first conversation of a Felti nobody has met yet, held in its own window. */
+export async function meet() {
+  bringAgent();
+  let window = await openWindow();
+  await window.press("/^(Tosya|Тося)$/");
+  await window.press("/^(Meet|Познакомиться)$/");
+  const conversation = {
+    begin: (text) => window.tell(text),
+    says: (text) => window.says(text),
+    kept: () => until("the conversation in Felti", () => window.says("Kept by Felti"), 60),
+    /** The line opens Felti as it is. For a look into its window it has to be opened once more. */
+    async reopen() {
+      if (alive(state()?.pid ?? 2 ** 30)) await quit();
+      window = await openWindow();
+      await conversation.kept();
+    },
+  };
+  await conversation.begin("do: say Kept by Felti");
+  await conversation.kept();
+  return conversation;
 }
 
 /** What agent.mjs was told. */

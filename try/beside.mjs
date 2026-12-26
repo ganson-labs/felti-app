@@ -16,10 +16,12 @@ import {
   alive,
   answers,
   bringAgent,
+  command,
   FELTI,
   home,
   line,
   mac,
+  meet,
   photograph,
   profile,
   publish,
@@ -27,7 +29,6 @@ import {
   received,
   state,
   step,
-  talk,
   trial,
   until,
   windows,
@@ -72,6 +73,27 @@ function installT3() {
     NodeFS.chmodSync(T3.program, 0o755);
   }
   console.log(`T3 Code ${theirVersion}: ${T3.program}`);
+}
+/** A project with a conversation in it, begun and continued from the terminal. */
+async function theirConversation() {
+  bringAgent(T3);
+  await opened(T3, theirVersion);
+  const project = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "project-"));
+  await command(T3, "project", "add", project);
+  const agent = ["--provider", "recorder", "--model", "default"];
+  const started = await command(T3, "thread", "start", project, "do: say Kept by T3", ...agent);
+  const id = started.trim().split(/\s+/).at(-1);
+  const conversation = {
+    begin: (text) => command(T3, "thread", "send", id, text),
+    // What was asked is left out: only an answer counts.
+    says: async (text) =>
+      (await command(T3, "thread", "show", id, "--messages", "50"))
+        .replaceAll(/do: \w+ .*/g, "")
+        .includes(text),
+    kept: () => until("the conversation in T3 Code", () => conversation.says("Kept by T3"), 60),
+  };
+  await conversation.kept();
+  return conversation;
 }
 const bundle = (app) => app.program.replace(/\/Contents\/.*/, "");
 function open(app) {
@@ -229,18 +251,12 @@ async function links() {
     await quit(app);
   }
 }
-async function begin(app, which) {
-  bringAgent(app);
-  await opened(app, which);
-  return talk(app);
-}
-
 await trial(async () => {
   publish(files, version);
   if (first === "t3") {
     step("T3 Code is here first, with a conversation");
     installT3();
-    const theirTalk = await begin(T3, theirVersion);
+    const theirTalk = await theirConversation();
     // Whatever its agent runs, for example our line, gets these.
     const env = JSON.parse(NodeFS.readFileSync(`${received}.env`, "utf8"));
     console.log(
@@ -252,7 +268,7 @@ await trial(async () => {
     await line({ env });
     await answers(version);
     await quit();
-    const ourTalk = await begin(FELTI, version);
+    const ourTalk = await meet();
     await closed(FELTI);
     untouched(T3, before);
     console.log(records(T3), records(FELTI));
@@ -260,7 +276,7 @@ await trial(async () => {
     step("Links, then both at once");
     await links();
     await opened(T3, theirVersion);
-    await opened(FELTI, version);
+    await ourTalk.reopen();
     await bothWork([ourTalk, theirTalk], "t3-first");
 
     step(`Felti is updated to ${next} while T3 Code's agent works`);
@@ -288,19 +304,19 @@ await trial(async () => {
     await line();
     await answers(version);
     await quit();
-    const ourTalk = await begin(FELTI, version);
+    const ourTalk = await meet();
     let before = await closed(FELTI);
 
     step("T3 Code is installed and used");
     installT3();
-    const theirTalk = await begin(T3, theirVersion);
+    const theirTalk = await theirConversation();
     await closed(T3);
     untouched(FELTI, before);
     console.log(records(T3), records(FELTI));
 
     step("Links, then both at once");
     await links();
-    await opened(FELTI, version);
+    await ourTalk.reopen();
     await opened(T3, theirVersion);
     await bothWork([ourTalk, theirTalk], "felti-first");
 
@@ -313,7 +329,7 @@ await trial(async () => {
     untouched(FELTI, before);
     await line({ says: /already installed and open/ });
     await answers(version);
-    await ourTalk.kept();
+    await ourTalk.reopen();
     await ourTalk.begin("do: say Still here");
     await until("Felti to answer", () => ourTalk.says("Still here"));
     await photograph("felti-after-t3");
