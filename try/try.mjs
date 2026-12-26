@@ -114,7 +114,13 @@ await trial(async () => {
       .catch(() => {});
     await answers(next);
     // Two builds of the same sources change nothing, and then there is nothing to go back to.
-    const copy = NodePath.join(userdata(), "runtime", "db-backup", "before-last-update", "database");
+    const copy = NodePath.join(
+      userdata(),
+      "runtime",
+      "db-backup",
+      "before-last-update",
+      "database",
+    );
     if (changes() > before) NodeAssert.ok(NodeFS.existsSync(copy), "no copy of the database");
     console.log(`The database: ${before} changes before, ${changes()} now`);
     // The agent is told once to go on, and nobody gives it the same task again.

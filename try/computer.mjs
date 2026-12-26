@@ -128,7 +128,9 @@ export const profile = (app) =>
     : NodePath.join(home, mac ? "Library/Application Support" : ".config", app.profile);
 export const state = (app = FELTI) => {
   try {
-    return JSON.parse(NodeFS.readFileSync(NodePath.join(userdata(app), "server-runtime.json"), "utf8"));
+    return JSON.parse(
+      NodeFS.readFileSync(NodePath.join(userdata(app), "server-runtime.json"), "utf8"),
+    );
   } catch {
     return undefined;
   }
@@ -201,9 +203,13 @@ export async function quit(app = FELTI) {
   }
   const open = () =>
     windows
-      ? NodeChildProcess.spawnSync("tasklist", ["/FI", `IMAGENAME eq ${image}`, "/NH", "/FO", "CSV"], {
-          encoding: "utf8",
-        }).stdout.includes(image)
+      ? NodeChildProcess.spawnSync(
+          "tasklist",
+          ["/FI", `IMAGENAME eq ${image}`, "/NH", "/FO", "CSV"],
+          {
+            encoding: "utf8",
+          },
+        ).stdout.includes(image)
       : alive(window);
   await until(`${app.name} to close`, () => !alive(pid) && !open());
 }
@@ -225,20 +231,26 @@ export async function command(app, ...args) {
 }
 /** Opens Felti so that this program can use its window, and answers with the ways to do that. */
 export async function openWindow() {
-  const child = NodeChildProcess.spawn(
-    FELTI.program,
-    ["--remote-debugging-port=9333"],
-    {
-      detached: true,
-      stdio: "ignore",
-      env: {
-        ...process.env,
-        FELTI_RELEASE_URL: address,
-        FELTI_DEFAULT_PROVIDER: "recorder",
-        FELTI_DEFAULT_MODEL: "recorder",
-      },
-    },
-  );
+  const settings = {
+    FELTI_RELEASE_URL: address,
+    FELTI_DEFAULT_PROVIDER: "recorder",
+    FELTI_DEFAULT_MODEL: "recorder",
+  };
+  const port = "--remote-debugging-port=9333";
+  // On a Mac as a person does: a program started by its file gets a second icon in the Dock.
+  const [program, ...args] = mac
+    ? [
+        "open",
+        FELTI.program.replace(/\/Contents\/.*/, ""),
+        ...Object.entries(settings).flatMap(([name, value]) => ["--env", `${name}=${value}`]),
+        ...["--args", port],
+      ]
+    : [FELTI.program, port];
+  const child = NodeChildProcess.spawn(program, args, {
+    detached: true,
+    stdio: "ignore",
+    env: { ...process.env, ...settings },
+  });
   child.unref();
   const page = await until("Felti's window", async () => {
     const pages = await fetch("http://127.0.0.1:9333/json/list")

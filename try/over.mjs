@@ -88,7 +88,8 @@ await trial(async () => {
   if (windows || mac) NodeFS.rmSync(FELTI.program, { maxRetries: 20, retryDelay: 500 });
   // On Linux the program is one file, and without it there is no Felti to repair.
   else NodeFS.truncateSync(FELTI.program, 50_000_000);
-  if (!mac) NodeAssert.match(await line({ language: "ru-RU", says: /Felti открыта/ }), /повреждена/);
+  if (!mac)
+    NodeAssert.match(await line({ language: "ru-RU", says: /Felti открыта/ }), /повреждена/);
   else NodeAssert.match(await line(), /is damaged. Repairing it/);
   await still(version);
 

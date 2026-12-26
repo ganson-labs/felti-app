@@ -138,10 +138,12 @@ function records(app) {
         ),
       ),
     };
-  const startup = [".zshrc", ".zprofile", ".bashrc", ".bash_profile", ".profile"].flatMap((name) => {
-    const path = NodePath.join(home, name);
-    return NodeFS.existsSync(path) ? mine(NodeFS.readFileSync(path, "utf8")) : [];
-  });
+  const startup = [".zshrc", ".zprofile", ".bashrc", ".bash_profile", ".profile"].flatMap(
+    (name) => {
+      const path = NodePath.join(home, name);
+      return NodeFS.existsSync(path) ? mine(NodeFS.readFileSync(path, "utf8")) : [];
+    },
+  );
   const bin = mine(run("ls", "-l", NodePath.join(home, ".local/bin")));
   if (mac)
     return {
@@ -192,7 +194,8 @@ function everything(app) {
           : "special";
   };
   places.forEach(look);
-  for (const [name, value] of Object.entries(records(app))) found[`system: ${name}`] = String(value);
+  for (const [name, value] of Object.entries(records(app)))
+    found[`system: ${name}`] = String(value);
   return found;
 }
 /** Everything of a program is byte for byte what it was. */
@@ -207,7 +210,9 @@ function untouched(app, before) {
   if (changed.length < different.length)
     console.log(`new in the folder of the cache: ${different.filter(beside)}`);
   for (const name of changed)
-    console.log(`changed: ${name}${name.startsWith("system") ? `\n  ${before[name]}\n  ${now[name]}` : ""}`);
+    console.log(
+      `changed: ${name}${name.startsWith("system") ? `\n  ${before[name]}\n  ${now[name]}` : ""}`,
+    );
   console.log(`${app.name}: ${Object.keys(before).length} files and records compared`);
   NodeAssert.deepEqual(changed, [], `${app.name} was changed`);
 }
@@ -242,7 +247,9 @@ async function bothWork(conversations, name) {
     conversations.map((it) => until("the answer", () => it.says(`Together ${name}`))),
   );
   const [ours, their] = [state(FELTI), state(T3)];
-  console.log(`Felti: ${ours.origin}, process ${ours.pid}. T3 Code: ${their.origin}, ${their.pid}.`);
+  console.log(
+    `Felti: ${ours.origin}, process ${ours.pid}. T3 Code: ${their.origin}, ${their.pid}.`,
+  );
   NodeAssert.notEqual(ours.origin, their.origin);
   NodeAssert.notEqual(ours.pid, their.pid);
   await photograph(`both-${name}`);
