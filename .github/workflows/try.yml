@@ -20,15 +20,8 @@ on:
           - '["windows-2025"]'
           - '["macos-15"]'
       stories:
-        description: What to try. Without a second draft only the first one works
-        type: choice
-        options:
-          - '["the line", "over Felti", "T3 Code first", "Felti first"]'
-          - '["the line"]'
-          - '["over Felti"]'
-          - '["T3 Code first", "Felti first"]'
-          - '["T3 Code first"]'
-          - '["Felti first"]'
+        description: What to try, any of these. Only the first one can do without a second draft
+        default: '["the line", "over Felti", "T3 Code first", "Felti first"]'
       t3code:
         description: The real T3 Code to put beside Felti
         default: 0.1.18
