@@ -83,7 +83,7 @@ await trial(async () => {
 
   step("A file of the program is gone: the line repairs it");
   await quit();
-  if (windows || mac) NodeFS.rmSync(FELTI.program);
+  if (windows || mac) NodeFS.rmSync(FELTI.program, { maxRetries: 20, retryDelay: 500 });
   // On Linux the program is one file, and without it there is no Felti to repair.
   else NodeFS.truncateSync(FELTI.program, 50_000_000);
   if (!mac) NodeAssert.match(await line({ language: "ru-RU", says: /Felti открыта/ }), /повреждена/);

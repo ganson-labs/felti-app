@@ -190,13 +190,22 @@ export function resources(pid) {
 
 export async function quit(app = FELTI) {
   const { pid } = state(app);
-  if (windows)
-    NodeChildProcess.spawnSync("taskkill", ["/IM", NodePath.basename(app.program), "/F"]);
+  // The window outlives its server for a moment and tidies up.
+  let window;
+  const image = NodePath.basename(app.program ?? "");
+  if (windows) NodeChildProcess.spawnSync("taskkill", ["/IM", image, "/F"]);
   else {
     const lock = NodeFS.readlinkSync(NodePath.join(profile(app), "SingletonLock"));
-    process.kill(Number(lock.split("-").at(-1)));
+    window = Number(lock.split("-").at(-1));
+    process.kill(window);
   }
-  await until(`${app.name} to close`, () => !alive(pid));
+  const open = () =>
+    windows
+      ? NodeChildProcess.spawnSync("tasklist", ["/FI", `IMAGENAME eq ${image}`, "/NH", "/FO", "CSV"], {
+          encoding: "utf8",
+        }).stdout.includes(image)
+      : alive(window);
+  await until(`${app.name} to close`, () => !alive(pid) && !open());
 }
 
 /** The command a person types in a terminal. Answers with what it printed. */

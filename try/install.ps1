@@ -45,7 +45,9 @@
   $stranger = Words 'Smart App Control is on in this Windows. It lets in programs that Microsoft knows or that have a paid signature, and Felti has none yet. To use Felti, you would have to turn it off. It goes off for every program, your antivirus stays on. You can turn it back on later only if Windows has its recent updates; without them Windows has to be reset for that. If you decide to: Windows Security, App & browser control, Smart App Control settings. Then run this line again.' 'В этой Windows включено «Интеллектуальное управление приложениями» (Smart App Control). Оно пускает программы, которые Microsoft уже знает, и программы с платной подписью, а у Felti её пока нет. Чтобы пользоваться Felti, его придётся выключить. Выключится оно сразу для всех программ, антивирус останется. Включить его обратно получится, только если в Windows стоят недавние обновления, а без них Windows придётся сбросить. Если решишь выключить: «Безопасность Windows», «Управление приложениями и браузером», «Интеллектуальное управление приложениями». Потом запусти эту строку ещё раз.'
   $setup = $null
   $failed = $false
-  $node = $env:ELECTRON_RUN_AS_NODE
+  # Felti is not Node inside somebody's Electron. And an agent of T3 Code may have run this line: what
+  # T3 Code gives its agents is not for Felti. The terminal gets all of it back at the end.
+  $theirs = @(Get-ChildItem Env: | Where-Object Name -match '^(T3CODE|T3_|ELECTRON_RUN_AS_NODE$)')
   # What is said if the next steps fail, for whatever reason.
   $problem = Words 'Could not check this computer. Nothing was changed.' 'Не удалось проверить этот компьютер. Ничего не изменилось.'
   try {
@@ -72,7 +74,7 @@
     $hash, $url, $version = $Matches[1], $Matches[2], $Matches[3]
 
     $app = Join-Path $env:LOCALAPPDATA 'Programs\felti\Felti.exe'
-    $env:ELECTRON_RUN_AS_NODE = $null
+    $theirs | ForEach-Object { Remove-Item -LiteralPath "Env:$($_.Name)" }
     $felti = if ($env:FELTI_HOME) { $env:FELTI_HOME } else { Join-Path $env:USERPROFILE '.felti' }
     $state = Join-Path $felti 'userdata\server-runtime.json'
     # The version of the Felti in its place, or nothing. Windows writes 0.2.0.0.
@@ -175,7 +177,7 @@
     Write-Host $problem
     $failed = $true
   } finally {
-    $env:ELECTRON_RUN_AS_NODE = $node
+    $theirs | ForEach-Object { Set-Item -LiteralPath "Env:$($_.Name)" -Value $_.Value }
     if ($setup) { Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue }
   }
   # An agent reads the outcome from the command's error. A person has read the sentence above, and

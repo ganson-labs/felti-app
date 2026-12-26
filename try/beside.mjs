@@ -198,9 +198,14 @@ function everything(app) {
 /** Everything of a program is byte for byte what it was. */
 function untouched(app, before) {
   const now = everything(app);
-  const changed = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter(
+  const different = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter(
     (name) => before[name] !== now[name],
   );
+  // Felti 0.2.1 and older kept a cache of its own in a folder inside T3 Code's.
+  const beside = (name) => !(name in before) && /t3code.compile-cache/.test(name);
+  const changed = different.filter((name) => !beside(name));
+  if (changed.length < different.length)
+    console.log(`new in the folder of the cache: ${different.filter(beside)}`);
   for (const name of changed)
     console.log(`changed: ${name}${name.startsWith("system") ? `\n  ${before[name]}\n  ${now[name]}` : ""}`);
   console.log(`${app.name}: ${Object.keys(before).length} files and records compared`);
@@ -212,7 +217,14 @@ async function closed(app) {
   if (running(app)) await quit(app);
   let last;
   await until(`${app.name} to come to rest`, async () => {
-    const now = JSON.stringify(everything(app));
+    let now;
+    try {
+      now = JSON.stringify(everything(app));
+    } catch (error) {
+      // Windows still holds a file, or it has just gone.
+      if (!["EBUSY", "EPERM", "ENOENT"].includes(error.code)) throw error;
+    }
+    if (!now) return false;
     const rest = now === last;
     last = now;
     return rest;

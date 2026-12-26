@@ -90,11 +90,16 @@ close() {
   done
 }
 launch() {
-  if [ "$system" = mac ]; then open "$1"
-  else
-    # Not a child of this terminal or of an agent's command, and not Node inside somebody's Electron.
-    env -u ELECTRON_RUN_AS_NODE setsid "$1" >/dev/null 2>&1 </dev/null &
-  fi
+  # Not Node inside somebody's Electron. And an agent of T3 Code may have run this line: what T3 Code
+  # gives its agents is not for Felti, and on a Mac `open` hands it on too.
+  (
+    # shellcheck disable=SC2046 # One name on a line, and none has a space.
+    unset ELECTRON_RUN_AS_NODE $(env | grep -E '^T3(CODE|_)[A-Z0-9_]*=' | cut -d= -f1)
+    if [ "$system" = mac ]; then open "$1"
+    # Not a child of this terminal or of an agent's command.
+    else setsid "$1" >/dev/null 2>&1 </dev/null &
+    fi
+  )
 }
 
 # Opens the Felti in its place and waits until it answers. A large house takes a while to open for
