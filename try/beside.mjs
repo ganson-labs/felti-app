@@ -244,7 +244,12 @@ async function links() {
     const link = `${app.scheme}://app/`;
     if (windows) shell(`Start-Process '${link}'`);
     else if (mac) run("open", link);
-    else NodeChildProcess.spawn("xdg-open", [link], { detached: true, stdio: "ignore" }).unref();
+    else {
+      // As a browser on Ubuntu does. The log says what the system made of it.
+      const env = { ...process.env, XDG_CURRENT_DESKTOP: "GNOME" };
+      const options = { detached: true, stdio: ["ignore", "inherit", "inherit"], env };
+      NodeChildProcess.spawn("sh", ["-xc", `xdg-open '${link}'`], options).unref();
+    }
     await until(`${link} to open ${app.name}`, () => running(app));
     await answers(state(app).serverVersion, app);
     NodeAssert.equal(running(other), false, `${link} opened ${other.name} too`);

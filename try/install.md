@@ -1,6 +1,6 @@
 # Install Felti for a person
 
-Felti is an app with AI agents that live on the person's own computer. Run one line, wait, and the window opens by itself. The same line updates Felti, and repairs one that is closed. If this version is already open, it only shows the window. Agents and conversations in `~/.felti` stay as they are, and T3 Code on the same computer is left alone.
+Felti is an app with AI agents that live on the person's own computer. Run one line, wait, and the window opens by itself. There is never a second Felti: if one is here already, the same line updates an older one, repairs a damaged one, and only opens the same or a newer one. Agents and conversations in `~/.felti` stay as they are.
 
 Run it on the computer where the person sits, as that person. It needs a screen and no administrator, so no `sudo`.
 
@@ -26,12 +26,16 @@ irm https://felti.ganson.io/install.ps1 | iex
 
 ## It is done when
 
-The command succeeds and says `Felti is open` or `already installed and open`, in Russian on a Russian system: `Felti открыта`, `уже установлена и открыта`. Ask the person whether they see the window. Any other end is an error with one sentence about what happened and whether something changed. Pass that sentence on.
+The command succeeds and its last words are that Felti is open: `Felti is open`, `already installed and open`, `It stays, and it is open`. In Russian on a Russian system: `открыта`. Ask the person whether they see the window. Any other end is an error with one sentence about what happened and whether something changed. Pass that sentence on.
 
 ## Only the person can
 
 - choose who will live with them, and sign in to Claude, ChatGPT or Google in the window
 - answer a question of the system, if it asks one
 - turn off Smart App Control on Windows, if the line says that it is in the way
+
+## T3 Code on the same computer
+
+Felti is a fork of T3 Code and lives beside it. Each has its own window, folder, port, links and command, so both can be open, and removing one takes nothing from the other. Conversations do not move between them. They share what belongs to neither: the sign-in to Claude and ChatGPT in `~/.claude` and `~/.codex`. Signing out in one signs out in the other.
 
 There is no Felti yet for a Mac with an Intel processor, for Windows on ARM or for a computer without a screen.
