@@ -1,0 +1,92 @@
+# Installs a release that is still a draft, with the line people use, on machines that have never
+# seen Felti. A draft is seen only by those who may write here, and so are the pictures: they go
+# back into it. The log is seen by everybody.
+name: Try the installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The draft to install, such as 0.2.0
+        required: true
+      next:
+        description: A second draft, to try the Update button from the first one to it. May be empty.
+      systems:
+        description: Where to try it
+        type: choice
+        options:
+          - '["ubuntu-24.04", "windows-2025", "macos-15"]'
+          - '["ubuntu-24.04"]'
+          - '["windows-2025"]'
+          - '["macos-15"]'
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  VERSION: ${{ inputs.version }}
+  NEXT: ${{ inputs.next }}
+
+jobs:
+  install:
+    name: Install on ${{ matrix.machine }}
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: ${{ fromJSON(inputs.systems) }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+
+      - name: Take the drafts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$RUNNER_OS" in
+            Linux) files='*.AppImage' list='latest-linux.yml' ;;
+            Windows) files='*.exe*' list='latest.yml' ;;
+            macOS) files='*.zip*' list='latest-mac.yml' ;;
+          esac
+          for version in "$VERSION" ${NEXT:+"$NEXT"}; do
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$version has to look like 0.2.0"; exit 1; }
+            gh release download "v$version" -R "$GITHUB_REPOSITORY" -D "files/$version" -p "$files" -p "$list"
+          done
+
+      - name: A screen and a session, as a desktop has them
+        if: ${{ runner.os == 'Linux' }}
+        run: sudo apt-get update && sudo apt-get install --yes xvfb imagemagick dbus-x11 xdg-utils
+
+      # A new Mac has a stand-in for git that opens Apple's "install the tools" window.
+      - name: No developer tools, as on a new Mac
+        if: ${{ runner.os == 'macOS' }}
+        run: |
+          brew unlink git || true
+          mkdir ~/aside
+          sudo mv /Applications/Xcode*.app /Library/Developer/CommandLineTools ~/aside/
+          sudo xcode-select --reset
+          ! xcode-select -p
+
+      - name: The line people paste, and the Update button
+        run: |
+          ${{ runner.os == 'Linux' && 'dbus-run-session xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24"' || '' }} \
+            node try/try.mjs files "$VERSION" ${NEXT:+"$NEXT"}
+
+      - name: Pictures, back into the draft that is not published
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d seen ] || exit 0
+          tar -czf "seen-on-$RUNNER_OS.tar.gz" seen
+          gh release upload "v${NEXT:-$VERSION}" "seen-on-$RUNNER_OS.tar.gz" --clobber -R "$GITHUB_REPOSITORY"

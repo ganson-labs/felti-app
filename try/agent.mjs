@@ -1,0 +1,43 @@
+/**
+ * A free agent for try.mjs. It speaks ACP, keeps what it was told in a file, and answers
+ * `do: run <seconds>` after that long and `do: say <text>` with the text.
+ */
+import * as NodeCrypto from "node:crypto";
+import * as NodeFSP from "node:fs/promises";
+import * as NodeReadline from "node:readline";
+import * as NodeTimersPromises from "node:timers/promises";
+
+const send = (frame) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...frame }) + "\n");
+const models = {
+  currentModelId: "recorder",
+  availableModels: [{ modelId: "recorder", name: "Recorder" }],
+};
+
+async function answer({ sessionId, prompt }) {
+  const told = prompt.map((block) => block.text ?? "").join("\n");
+  await NodeFSP.appendFile(process.argv[2], told + "\n");
+  const [, what, rest] = [...told.matchAll(/^do: (run|say) (.+)$/gm)].at(-1) ?? [];
+  if (what === "run") await NodeTimersPromises.setTimeout(Number(rest) * 1000);
+  const text = { run: "Finished.", say: rest }[what] ?? "Received.";
+  const update = { sessionUpdate: "agent_message_chunk", content: { type: "text", text } };
+  send({ method: "session/update", params: { sessionId, update } });
+  return { stopReason: "end_turn" };
+}
+
+const methods = {
+  initialize: () => ({
+    protocolVersion: 1,
+    agentCapabilities: { loadSession: true },
+    agentInfo: { name: "Recorder", version: "1" },
+    authMethods: [],
+  }),
+  "session/new": () => ({ sessionId: NodeCrypto.randomUUID(), models }),
+  "session/load": () => ({ models }),
+  "session/prompt": answer,
+};
+
+NodeReadline.createInterface({ input: process.stdin }).on("line", async (line) => {
+  const { id, method, params } = JSON.parse(line);
+  if (id === undefined || !method) return;
+  send({ id, result: (await methods[method]?.(params)) ?? {} });
+});
