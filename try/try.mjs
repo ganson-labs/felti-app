@@ -215,10 +215,15 @@ async function openWindow() {
   const send = (method, params) =>
     new Promise((resolve, reject) => {
       const mine = ++id;
+      const gone = () =>
+        reject(new Error(`Felti's window went away during ${params.expression ?? method}`));
+      if (socket.readyState !== WebSocket.OPEN) return gone();
+      socket.addEventListener("close", gone, { once: true });
       socket.addEventListener("message", function hear({ data }) {
         const { id: theirs, result, error } = JSON.parse(data);
         if (theirs !== mine) return;
         socket.removeEventListener("message", hear);
+        socket.removeEventListener("close", gone);
         const wrong = error ?? result.exceptionDetails;
         if (wrong) reject(new Error(JSON.stringify(wrong)));
         else resolve(result.result?.value);
@@ -281,6 +286,13 @@ function bringAgent() {
   NodeFS.writeFileSync(path, JSON.stringify(settings));
 }
 
+/** On Windows: the window of Felti that a person sees, or nothing, and what to do with it. */
+function windowOfFelti(what) {
+  const find = "(Get-Process Felti -ErrorAction Ignore | Where-Object MainWindowHandle -ne 0)";
+  const all = ["-NoProfile", "-Command", `${find}${what || ".MainWindowHandle"}`];
+  return NodeChildProcess.spawnSync("powershell", all, { encoding: "utf8" }).stdout.trim();
+}
+
 const step = (what) => console.log(`\n== ${what}`);
 try {
   step(`A machine without Felti: the line installs and opens ${version}`);
@@ -297,7 +309,7 @@ try {
   // Everybody can read the log, so it does not say who.
   NodeAssert.equal(others.length, 0, "agents that do not come with a release are in it");
 
-  step("The window is closed and the line runs again, while an agent works: the answer arrives");
+  step("The line runs again while an agent works: the answer arrives");
   await quit();
   bringAgent();
   const window = await openWindow();
@@ -306,14 +318,18 @@ try {
   await window.press("/^(Meet|Познакомиться)$/");
   await window.tell("do: run 45");
   await until("the agent to start", told("do: run 45"));
-  // A hidden page says so, except on the bare screen of a Linux machine without a desktop.
-  const shows = (what) =>
-    process.platform === "linux" ||
-    until(`a ${what} window`, () => window.ask(`document.visibilityState === "${what}"`));
-  await window.ask("window.close()");
-  await shows("hidden");
+  // As the cross in its corner does. The page's own window.close() would not ask Felti first, and a
+  // Mac and a Linux without a desktop have no such way in from outside.
+  if (windows) {
+    NodeAssert.equal(
+      windowOfFelti(".CloseMainWindow()"),
+      "True",
+      "the window did not take the click",
+    );
+    await until("the window to go", () => windowOfFelti("") === "");
+  }
   await line({ says: /already installed and open/ });
-  await shows("visible");
+  if (windows) await until("the window to come back", () => windowOfFelti("") !== "");
   NodeAssert.equal(await window.says("Finished."), false, "the agent was done before the line");
   await until("the answer", () => window.says("Finished."));
   NodeAssert.deepEqual(state(), open, "the line closed the Felti that was open");
