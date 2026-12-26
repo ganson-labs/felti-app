@@ -1,4 +1,3 @@
-// oxlint-disable t3code/no-global-process-runtime -- A plain Node program for a machine without this repository's packages.
 /**
  * Runs the line where Felti already is: closed, damaged, older and at work, newer. After each there is
  * one Felti, its conversation is there, and one sentence has said what happened.

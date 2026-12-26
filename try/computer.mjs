@@ -243,7 +243,8 @@ export async function openWindow() {
         "open",
         FELTI.program.replace(/\/Contents\/.*/, ""),
         ...Object.entries(settings).flatMap(([name, value]) => ["--env", `${name}=${value}`]),
-        ...["--args", port],
+        "--args",
+        port,
       ]
     : [FELTI.program, port];
   const child = NodeChildProcess.spawn(program, args, {

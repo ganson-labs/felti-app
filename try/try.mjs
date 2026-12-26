@@ -1,4 +1,3 @@
-// oxlint-disable t3code/no-global-process-runtime -- A plain Node program for a machine without this repository's packages.
 /**
  * Installs Felti the way a person does, with the real line, from a release that exists only on this
  * computer: installs it, runs the line again while an agent works, repairs a broken Felti, and
@@ -12,11 +11,9 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import {
   answers,
-  asked,
   bringAgent,
   changes,
   FELTI,
-  home,
   line,
   mac,
   openWindow,

@@ -38,4 +38,12 @@ The command succeeds and its last words are that Felti is open: `Felti is open`,
 
 Felti is a fork of T3 Code and lives beside it. Each has its own window, folder, port, links and command, so both can be open, and removing one takes nothing from the other. Conversations do not move between them. They share what belongs to neither: the sign-in to Claude and ChatGPT in `~/.claude` and `~/.codex`. Signing out in one signs out in the other.
 
+## Removing Felti
+
+Quit Felti first. Agents and conversations stay in `~/.felti` until the person deletes that folder too, so ask before you touch it.
+
+- **Windows:** Settings, Apps, Felti, Uninstall.
+- **Mac:** move `Felti.app` from Applications to the Trash, then `rm ~/.local/bin/felti`.
+- **Linux:** `rm -r ~/.felti/app ~/.local/share/app.felti.Felti ~/.local/share/applications/app.felti.Felti.desktop ~/.config/autostart/app.felti.Felti.desktop ~/.local/bin/felti`
+
 There is no Felti yet for a Mac with an Intel processor, for Windows on ARM or for a computer without a screen.

@@ -1,4 +1,3 @@
-// oxlint-disable t3code/no-global-process-runtime -- A plain Node program for a machine without this repository's packages.
 /**
  * Felti beside a real T3 Code on one computer, in the order given: both work at once, each has its own
  * folder, port, links, command and place in the system, and whichever is removed takes nothing of the
@@ -110,6 +109,11 @@ async function remove(app) {
     console.log(said);
     await until(`${app.name} to be gone`, () => !NodeFS.existsSync(app.program));
   } else NodeFS.rmSync(mac ? bundle(app) : app.program, { recursive: true });
+  if (app !== FELTI || windows) return;
+  // The rest is what install.md tells an agent to run.
+  const told = NodeFS.readFileSync(new URL("install.md", import.meta.url), "utf8");
+  const [ours] = /rm [^`]+/.exec(told.slice(told.indexOf(mac ? "- **Mac:" : "- **Linux:")));
+  console.log(ours, run("sh", "-c", ours));
 }
 
 /** What each of the two has written into the system, by its name. */
@@ -149,7 +153,9 @@ function records(app) {
     return {
       links: run(
         "osascript",
-        ...["-l", "JavaScript", "-e"],
+        "-l",
+        "JavaScript",
+        "-e",
         `ObjC.import("AppKit"); const url = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString("${app.scheme}://x")); url.isNil() ? "" : url.path.js`,
       ),
       login: mine(run("sudo", "sfltool", "dumpbtm")).filter((row) => /URL|Identifier/.test(row)),
@@ -198,17 +204,18 @@ function everything(app) {
     found[`system: ${name}`] = String(value);
   return found;
 }
+const inTheirCache = new Set();
 /** Everything of a program is byte for byte what it was. */
 function untouched(app, before) {
   const now = everything(app);
   const different = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter(
     (name) => before[name] !== now[name],
   );
-  // Felti 0.2.1 and older kept a cache of its own in a folder inside T3 Code's.
-  const beside = (name) => !(name in before) && /t3code.compile-cache/.test(name);
-  const changed = different.filter((name) => !beside(name));
-  if (changed.length < different.length)
-    console.log(`new in the folder of the cache: ${different.filter(beside)}`);
+  // The first drafts of 0.2.0 and 0.2.1 kept their cache in T3 Code's folder. Told at the very end, so
+  // that such a draft can still go through everything else.
+  const cached = (name) => /t3code.compile-cache/.test(name);
+  different.filter(cached).forEach((name) => inTheirCache.add(name));
+  const changed = different.filter((name) => !cached(name));
   for (const name of changed)
     console.log(
       `changed: ${name}${name.startsWith("system") ? `\n  ${before[name]}\n  ${now[name]}` : ""}`,
@@ -318,7 +325,10 @@ await trial(async () => {
     before = await closed(T3);
     await remove(FELTI);
     untouched(T3, before);
-    console.log("Left of Felti:", records(FELTI));
+    const { links: link, ...left } = records(FELTI);
+    console.log("Left of Felti:", link, left);
+    // Only Windows keeps the link, which then leads nowhere, and a Mac its line in the login items.
+    if (!mac) NodeAssert.equal(Object.values(left).flat().join(""), "");
     await opened(T3, theirVersion);
     await theirTalk.kept();
     await theirTalk.begin("do: say Still here");
@@ -359,4 +369,6 @@ await trial(async () => {
     await until("Felti to answer", () => ourTalk.says("Still here"));
     await photograph("felti-after-t3");
   }
+  step("Nothing of Felti is in T3 Code's cache");
+  NodeAssert.deepEqual([...inTheirCache], []);
 });
