@@ -306,8 +306,9 @@ await trial(async () => {
     await until("T3 Code's answer", () => theirTalk.says("Finished."));
 
     step("Felti is removed");
-    before = await closed(T3);
+    // Felti first: while open, it has a record of its own next to T3 Code's.
     await closed(FELTI);
+    before = await closed(T3);
     await remove(FELTI);
     untouched(T3, before);
     console.log("Left of Felti:", records(FELTI));

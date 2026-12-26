@@ -69,7 +69,9 @@ await trial(async () => {
   /** One Felti, open, with its conversation. */
   async function still(which) {
     await answers(which);
-    NodeAssert.deepEqual(copies(), alone, "a second Felti appeared");
+    // Windows writes the version in its list of programs.
+    const one = alone.map((text) => text.replace(version, which));
+    NodeAssert.deepEqual(copies(), one, "a second Felti appeared");
     await conversation.reopen();
   }
 
