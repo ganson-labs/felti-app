@@ -1,0 +1,361 @@
+// oxlint-disable t3code/no-global-process-runtime -- A plain Node program for a machine without this repository's packages.
+/**
+ * What the trials do on a computer: a release that exists only here, the line itself, and the ways to
+ * look at a program and at its window. It installs for real, so it is for a machine nobody lives on.
+ */
+import * as NodeAssert from "node:assert/strict";
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodeHttp from "node:http";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+import * as NodeSqlite from "node:sqlite";
+import * as NodeTimersPromises from "node:timers/promises";
+
+export const sleep = (time) => NodeTimersPromises.setTimeout(time);
+if (!process.env.CI)
+  throw new Error("This installs Felti for real. Set CI=1 if that is fine here.");
+export const windows = process.platform === "win32";
+export const mac = process.platform === "darwin";
+export const home = NodeOS.homedir();
+export const site = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "felti-site-"));
+const seen = NodePath.resolve("seen");
+NodeFS.mkdirSync(seen, { recursive: true });
+
+/** Every path the release was asked for. */
+export const asked = [];
+let files;
+const server = NodeHttp.createServer((request, response) => {
+  const path = decodeURIComponent(new URL(request.url, "http://x").pathname);
+  asked.push(path);
+  const file = path.startsWith("/files/")
+    ? NodePath.join(files, path.slice("/files/".length))
+    : NodePath.join(site, path);
+  if (!NodeFS.existsSync(file) || NodeFS.statSync(file).isDirectory())
+    return response.writeHead(404).end();
+  response.writeHead(200, { "content-length": NodeFS.statSync(file).size });
+  if (request.method === "HEAD") return response.end();
+  NodeFS.createReadStream(file).pipe(response);
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const address = `http://127.0.0.1:${server.address().port}`;
+// `open` on a Mac starts a program without the terminal's variables.
+if (mac) NodeChildProcess.spawnSync("launchctl", ["setenv", "FELTI_RELEASE_URL", address]);
+
+/** From now on the line and the Update button find this version. `from` holds a folder for each. */
+export function publish(from, which) {
+  files = from;
+  const { status } = NodeChildProcess.spawnSync(
+    process.execPath,
+    [
+      NodePath.join(import.meta.dirname, "release.mjs"),
+      NodePath.join(files, which),
+      `${address}/files/${which}`,
+      site,
+    ],
+    { stdio: "inherit" },
+  );
+  NodeAssert.equal(status, 0, "the release was not made");
+}
+
+/**
+ * The line itself. The last word proves that the terminal is still there after it. `refuses` is
+ * what it says when it changes nothing, `which` asks for a version, `language` is the system's.
+ */
+export async function line({ says, refuses, which = "", language = "en-US", env } = {}) {
+  const [program, ...args] = windows
+    ? [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        `[Console]::OutputEncoding = [Text.Encoding]::UTF8
+         [Threading.Thread]::CurrentThread.CurrentUICulture = '${language}'
+         try { irm ${address}/install.ps1 | iex; $code = 0 } catch { "$_"; $code = 1 }
+         'still here'; exit $code`,
+      ]
+    : ["sh", "-c", `curl -fsSL ${address}/install.sh | sh; code=$?; echo still here; exit $code`];
+  const child = NodeChildProcess.spawn(program, args, {
+    env: {
+      ...process.env,
+      ...env,
+      FELTI_RELEASE_URL: address,
+      FELTI_VERSION: which,
+      ...(mac ? {} : { LC_ALL: language.replace("-", "_") + ".UTF-8" }),
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let said = "";
+  for (const stream of [child.stdout, child.stderr])
+    stream.on("data", (chunk) => {
+      said += chunk;
+      process.stdout.write(chunk);
+    });
+  // Not `close`: a Felti that inherited the pipes would keep them open.
+  const code = await new Promise((resolve) => child.once("exit", resolve));
+  await sleep(500);
+  NodeAssert.match(said, /still here/, "the line took the terminal with it");
+  NodeAssert.match(said, refuses ?? says ?? /Felti is open/);
+  NodeAssert.equal(code, refuses ? 1 : 0, "what an agent takes for the outcome");
+  return said;
+}
+
+export const alive = (pid) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
+const local = (...parts) => NodePath.join(process.env.LOCALAPPDATA ?? "", ...parts);
+/** How each of the two programs is found on this computer. T3 Code's own file is known once it is there. */
+export const FELTI = {
+  name: "Felti",
+  command: "felti",
+  scheme: "felti",
+  folder: NodePath.join(home, ".felti"),
+  profile: "felti",
+  program: windows
+    ? local("Programs", "felti", "Felti.exe")
+    : mac
+      ? "/Applications/Felti.app/Contents/MacOS/Felti"
+      : NodePath.join(home, ".felti", "app", "Felti.AppImage"),
+};
+export const userdata = (app = FELTI) => NodePath.join(app.folder, "userdata");
+/** Where the system keeps what the window of a program remembers. */
+export const profile = (app) =>
+  windows
+    ? NodePath.join(process.env.APPDATA, app.profile)
+    : NodePath.join(home, mac ? "Library/Application Support" : ".config", app.profile);
+export const state = (app = FELTI) => {
+  try {
+    return JSON.parse(NodeFS.readFileSync(NodePath.join(userdata(app), "server-runtime.json"), "utf8"));
+  } catch {
+    return undefined;
+  }
+};
+/** How many changes of its shape the database has been through. */
+export function changes() {
+  const path = NodePath.join(userdata(), "statev2.sqlite");
+  const db = new NodeSqlite.DatabaseSync(path, { readOnly: true });
+  try {
+    const of = (table) => db.prepare(`SELECT COUNT(*) AS steps FROM ${table}`).get().steps;
+    return of("effect_sql_migrations") + of("felti_sql_migrations");
+  } finally {
+    db.close();
+  }
+}
+export async function until(what, look, seconds = 120) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(500)) {
+    const found = await look();
+    if (found) return found;
+  }
+  throw new Error(`Waited ${seconds} s for ${what}.`);
+}
+export const answers = (which, app = FELTI) =>
+  until(`${app.name} ${which} to answer`, async () => {
+    const now = state(app);
+    // The record of the one before stays until the next one has started.
+    if (now?.serverVersion !== which || !alive(now.pid)) return;
+    return (await fetch(now.origin).catch(() => undefined))?.ok && now;
+  });
+
+/** The whole screen, as the person sees it, with any window of the system over the app. */
+export async function photograph(name, wait = 12) {
+  // The opening scene plays first; what the person chooses from comes after it.
+  await sleep(wait * 1000);
+  const file = NodePath.join(seen, `${name}.png`);
+  const [program, ...args] = windows
+    ? [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        `Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+         $b = [Windows.Forms.SystemInformation]::VirtualScreen
+         $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+         [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+         $i.Save('${file}')`,
+      ]
+    : mac
+      ? ["screencapture", "-x", file]
+      : ["import", "-window", "root", file];
+  NodeChildProcess.spawnSync(program, args, { stdio: "inherit" });
+}
+
+/** Where the running Felti keeps its files. An AppImage shows them only while it is open. */
+export function resources(pid) {
+  if (mac) return "/Applications/Felti.app/Contents/Resources";
+  const program = windows ? FELTI.program : NodeFS.readlinkSync(`/proc/${pid}/exe`);
+  return NodePath.join(NodePath.dirname(program), "resources");
+}
+
+export async function quit(app = FELTI) {
+  const { pid } = state(app);
+  if (windows)
+    NodeChildProcess.spawnSync("taskkill", ["/IM", NodePath.basename(app.program), "/F"]);
+  else {
+    const lock = NodeFS.readlinkSync(NodePath.join(profile(app), "SingletonLock"));
+    process.kill(Number(lock.split("-").at(-1)));
+  }
+  await until(`${app.name} to close`, () => !alive(pid));
+}
+
+/** The command a person types in a terminal. Answers with what it printed. */
+export async function command(app, ...args) {
+  const file = NodePath.join(app.folder, "bin", app.command + (windows ? ".cmd" : ""));
+  await until(`the command ${app.command}`, () => NodeFS.existsSync(file));
+  const quoted = args.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg));
+  const child = windows
+    ? NodeChildProcess.spawn(`"${file}"`, quoted, { shell: true })
+    : NodeChildProcess.spawn(file, args);
+  child.stdin.end();
+  let said = "";
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", (text) => (said += text));
+  const code = await new Promise((resolve) => child.once("close", resolve));
+  NodeAssert.equal(code, 0, `${app.command} ${args.join(" ")}: ${said}`);
+  return said;
+}
+/** A project with a conversation in it, begun and continued from the terminal. */
+export async function talk(app) {
+  const project = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), `${app.command}-project-`));
+  await command(app, "project", "add", project);
+  const word = `Kept by ${app.command}`;
+  const agent = ["--provider", "recorder", "--model", "recorder"];
+  const started = await command(app, "thread", "start", project, `do: say ${word}`, ...agent);
+  const id = started.trim().split(/\s+/).at(-1);
+  const conversation = {
+    begin: (text) => command(app, "thread", "send", id, text),
+    shown: () => command(app, "thread", "show", id, "--messages", "50"),
+    /** Whether the text is an answer in it, and not only a part of what was asked. */
+    says: async (text) =>
+      (await conversation.shown()).replaceAll(/do: \w+ .*/g, "").includes(text),
+    kept: () => until(`the conversation in ${app.name}`, () => conversation.says(word), 60),
+  };
+  await conversation.kept();
+  return conversation;
+}
+
+/** Opens Felti so that this program can use its window, and answers with the ways to do that. */
+export async function openWindow() {
+  const child = NodeChildProcess.spawn(
+    FELTI.program,
+    ["--remote-debugging-port=9333"],
+    {
+      detached: true,
+      stdio: "ignore",
+      env: {
+        ...process.env,
+        FELTI_RELEASE_URL: address,
+        FELTI_DEFAULT_PROVIDER: "recorder",
+        FELTI_DEFAULT_MODEL: "recorder",
+      },
+    },
+  );
+  child.unref();
+  const page = await until("Felti's window", async () => {
+    const pages = await fetch("http://127.0.0.1:9333/json/list")
+      .then((response) => response.json())
+      .catch(() => []);
+    return pages.find((page) => page.type === "page" && /^felti|^http/.test(page.url));
+  });
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve) => socket.addEventListener("open", resolve, { once: true }));
+  let id = 0;
+  const send = (method, params) =>
+    new Promise((resolve, reject) => {
+      const mine = ++id;
+      const gone = () =>
+        reject(new Error(`Felti's window went away during ${params.expression ?? method}`));
+      if (socket.readyState !== WebSocket.OPEN) return gone();
+      socket.addEventListener("close", gone, { once: true });
+      socket.addEventListener("message", function hear({ data }) {
+        const { id: theirs, result, error } = JSON.parse(data);
+        if (theirs !== mine) return;
+        socket.removeEventListener("message", hear);
+        socket.removeEventListener("close", gone);
+        const wrong = error ?? result.exceptionDetails;
+        if (wrong) reject(new Error(JSON.stringify(wrong)));
+        else resolve(result.result?.value);
+      });
+      socket.send(JSON.stringify({ id: mine, method, params }));
+    });
+  const ask = (expression) =>
+    send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  const press = (name) =>
+    until(`the button ${name}`, () =>
+      ask(`(() => {
+        const named = (it) => (it.getAttribute("aria-label") ?? it.textContent).trim();
+        const button = [...document.querySelectorAll("button")].find((it) => ${name}.test(named(it)));
+        if (!button || button.disabled) return false;
+        button.click();
+        return true;
+      })()`),
+    );
+  /** Whether the text stands alone, as an answer does and the message that asked for it does not. */
+  const says = (text) =>
+    ask(`[...document.querySelectorAll("p")].some((it) => it.textContent.trim() === "${text}")`);
+  const editor = `document.querySelector('[data-testid="composer-editor"]')`;
+  async function tell(text) {
+    await until("the place to write", () => ask(`${editor}?.offsetParent != null`));
+    await ask(`${editor}.focus()`);
+    await send("Input.insertText", { text });
+    await until("the text", () => ask(`${editor}.textContent.includes("${text}")`));
+    // Sending is closed for a moment after an agent appears. What was sent leaves the field.
+    await until("the message to go", () =>
+      ask(`(() => {
+        if (!${editor}.textContent.trim()) return true;
+        document.querySelector('button[type="submit"]:not(:disabled)')?.click();
+        return false;
+      })()`),
+    );
+  }
+  return { ask, press, says, tell };
+}
+
+/** What agent.mjs was told. */
+export const received = NodePath.join(site, "..", `felti-received-${process.pid}.jsonl`);
+export const told = (text) => () =>
+  NodeFS.existsSync(received) && NodeFS.readFileSync(received, "utf8").includes(text);
+export function bringAgent(app = FELTI) {
+  const path = NodePath.join(userdata(app), "settings.json");
+  NodeFS.mkdirSync(userdata(app), { recursive: true });
+  const settings = NodeFS.existsSync(path) ? JSON.parse(NodeFS.readFileSync(path, "utf8")) : {};
+  const recorder = NodePath.join(import.meta.dirname, "agent.mjs");
+  settings.providerInstances = {
+    ...settings.providerInstances,
+    recorder: {
+      driver: "acpRegistry",
+      displayName: "Recorder",
+      config: {
+        source: "local",
+        commandPath: process.execPath,
+        commandArgs: [recorder, received],
+      },
+    },
+  };
+  NodeFS.writeFileSync(path, JSON.stringify(settings));
+}
+
+/** On Windows: the window of Felti that a person sees, or nothing, and what to do with it. */
+export function windowOfFelti(what) {
+  const find = "(Get-Process Felti -ErrorAction Ignore | Where-Object MainWindowHandle -ne 0)";
+  const all = ["-NoProfile", "-Command", `${find}${what || ".MainWindowHandle"}`];
+  return NodeChildProcess.spawnSync("powershell", all, { encoding: "utf8" }).stdout.trim();
+}
+
+export const step = (what) => console.log(`\n== ${what}`);
+/** Runs a trial to its end. What failed is photographed and leaves its logs. */
+export async function trial(run) {
+  try {
+    await run();
+    console.log("\nEverything passed.");
+  } catch (error) {
+    await photograph("failed");
+    console.log(`\nAsked of the release: ${[...new Set(asked)].join(" ")}`);
+    const logs = NodePath.join(userdata(), "logs");
+    if (NodeFS.existsSync(logs))
+      NodeFS.cpSync(logs, NodePath.join(seen, "logs"), { recursive: true });
+    console.error(error);
+    process.exit(1);
+  }
+  process.exit(0);
+}

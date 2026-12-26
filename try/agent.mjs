@@ -1,12 +1,15 @@
 /**
- * A free agent for try.mjs. It speaks ACP, keeps what it was told in a file, and answers
- * `do: run <seconds>` after that long and `do: say <text>` with the text.
+ * A free agent for the trials. It speaks ACP, keeps what it was told in a file, and answers
+ * `do: run <seconds>` after that long and `do: say <text>` with the text. Beside that file it keeps
+ * the variables it was started with: whatever an agent runs has the same ones.
  */
 import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeReadline from "node:readline";
 import * as NodeTimersPromises from "node:timers/promises";
 
+NodeFS.writeFileSync(process.argv[2] + ".env", JSON.stringify(process.env));
 const send = (frame) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...frame }) + "\n");
 const models = {
   currentModelId: "recorder",

@@ -19,6 +19,19 @@ on:
           - '["ubuntu-24.04"]'
           - '["windows-2025"]'
           - '["macos-15"]'
+      stories:
+        description: What to try. Without a second draft only the first one works
+        type: choice
+        options:
+          - '["the line", "over Felti", "T3 Code first", "Felti first"]'
+          - '["the line"]'
+          - '["over Felti"]'
+          - '["T3 Code first", "Felti first"]'
+          - '["T3 Code first"]'
+          - '["Felti first"]'
+      t3code:
+        description: The real T3 Code to put beside Felti
+        default: 0.1.18
 
 permissions:
   contents: write
@@ -30,15 +43,19 @@ defaults:
 env:
   VERSION: ${{ inputs.version }}
   NEXT: ${{ inputs.next }}
+  T3CODE: ${{ inputs.t3code }}
 
 jobs:
   install:
-    name: Install on ${{ matrix.machine }}
+    name: ${{ matrix.story }} on ${{ matrix.machine }}
     strategy:
       fail-fast: false
       matrix:
         machine: ${{ fromJSON(inputs.systems) }}
+        story: ${{ fromJSON(inputs.stories) }}
     runs-on: ${{ matrix.machine }}
+    env:
+      STORY: ${{ matrix.story }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,6 +80,20 @@ jobs:
             gh release download "v$version" -R "$GITHUB_REPOSITORY" -D "files/$version" -p "$files" -p "$list"
           done
 
+      - name: Take a real T3 Code
+        if: ${{ contains(matrix.story, 'first') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$T3CODE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$T3CODE has to look like 0.1.18"; exit 1; }
+          case "$RUNNER_OS" in
+            Linux) theirs='T3-Code-x86_64.AppImage' ;;
+            Windows) theirs="T3-Code-$T3CODE-x64.exe" ;;
+            macOS) theirs="T3-Code-$T3CODE-arm64.zip" ;;
+          esac
+          gh release download "v$T3CODE" -R pingdotgg/t3code -D "theirs/$T3CODE" -p "$theirs"
+          echo "THEIRS=theirs/$T3CODE/$theirs" >> "$GITHUB_ENV"
+
       - name: A screen and a session, as a desktop has them
         if: ${{ runner.os == 'Linux' }}
         run: sudo apt-get update && sudo apt-get install --yes xvfb imagemagick dbus-x11 xdg-utils
@@ -77,10 +108,16 @@ jobs:
           sudo xcode-select --reset
           ! xcode-select -p
 
-      - name: The line people paste, and the Update button
+      - name: Try it
         run: |
+          case "$STORY" in
+            'the line') story=(try/try.mjs files) ;;
+            'over Felti') story=(try/over.mjs files) ;;
+            'T3 Code first') story=(try/beside.mjs files "$THEIRS" t3) ;;
+            'Felti first') story=(try/beside.mjs files "$THEIRS" felti) ;;
+          esac
           ${{ runner.os == 'Linux' && 'dbus-run-session xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24"' || '' }} \
-            node try/try.mjs files "$VERSION" ${NEXT:+"$NEXT"}
+            node "${story[@]}" "$VERSION" ${NEXT:+"$NEXT"}
 
       - name: Pictures, back into the draft that is not published
         if: ${{ !cancelled() }}
@@ -88,5 +125,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d seen ] || exit 0
-          tar -czf "seen-on-$RUNNER_OS.tar.gz" seen
-          gh release upload "v${NEXT:-$VERSION}" "seen-on-$RUNNER_OS.tar.gz" --clobber -R "$GITHUB_REPOSITORY"
+          file="seen-$(tr 'A-Z ' 'a-z-' <<<"$STORY")-on-$RUNNER_OS.tar.gz"
+          tar -czf "$file" seen
+          gh release upload "v${NEXT:-$VERSION}" "$file" --clobber -R "$GITHUB_REPOSITORY"

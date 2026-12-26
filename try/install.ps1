@@ -1,4 +1,6 @@
 # Windows PowerShell 5.1 and PowerShell 7: irm https://felti.ganson.io/install.ps1 | iex
+# If Felti is here already, there is still one Felti after this: an older one is updated, a damaged one
+# is repaired, the same or a newer one is only opened. Agents and conversations stay as they are.
 # FELTI_VERSION=0.2.0 selects a release. FELTI_RELEASE_URL points to a test site.
 & {
   $ErrorActionPreference = 'Stop'
@@ -40,7 +42,7 @@
     }
   }
 
-  $stranger = Words 'Smart App Control is on in this Windows. It lets in programs that Microsoft knows or that have a paid signature, and Felti has none yet. To use Felti, turn it off: Windows Security, App & browser control, Smart App Control settings. Then run this line again. Smart App Control goes off for every program, your antivirus stays on.' 'В этой Windows включено «Интеллектуальное управление приложениями» (Smart App Control). Оно пускает программы, которые Microsoft уже знает, и программы с платной подписью, а у Felti её пока нет. Чтобы пользоваться Felti, выключи его: «Безопасность Windows», «Управление приложениями и браузером», «Интеллектуальное управление приложениями». Потом запусти эту строку ещё раз. Выключится оно сразу для всех программ, антивирус останется.'
+  $stranger = Words 'Smart App Control is on in this Windows. It lets in programs that Microsoft knows or that have a paid signature, and Felti has none yet. To use Felti, you would have to turn it off. It goes off for every program, your antivirus stays on. You can turn it back on later only if Windows has its recent updates; without them Windows has to be reset for that. If you decide to: Windows Security, App & browser control, Smart App Control settings. Then run this line again.' 'В этой Windows включено «Интеллектуальное управление приложениями» (Smart App Control). Оно пускает программы, которые Microsoft уже знает, и программы с платной подписью, а у Felti её пока нет. Чтобы пользоваться Felti, его придётся выключить. Выключится оно сразу для всех программ, антивирус останется. Включить его обратно получится, только если в Windows стоят недавние обновления, а без них Windows придётся сбросить. Если решишь выключить: «Безопасность Windows», «Управление приложениями и браузером», «Интеллектуальное управление приложениями». Потом запусти эту строку ещё раз.'
   $setup = $null
   $failed = $false
   $node = $env:ELECTRON_RUN_AS_NODE
@@ -71,17 +73,53 @@
 
     $app = Join-Path $env:LOCALAPPDATA 'Programs\felti\Felti.exe'
     $env:ELECTRON_RUN_AS_NODE = $null
-    # Closing the same version would cut off whatever its agents are doing. Windows writes 0.2.0.0.
-    $shown = {
-      if ((Get-Process Felti -ErrorAction SilentlyContinue | Where-Object Path -eq $app) -and
-        (Get-Item -LiteralPath $app).VersionInfo.ProductVersion -match "^$([regex]::Escape($version))(\.0)?$") {
-        Start-Process -FilePath $app
+    $felti = if ($env:FELTI_HOME) { $env:FELTI_HOME } else { Join-Path $env:USERPROFILE '.felti' }
+    $state = Join-Path $felti 'userdata\server-runtime.json'
+    # The version of the Felti in its place, or nothing. Windows writes 0.2.0.0.
+    $installed = {
+      if (Test-Path -LiteralPath $app) { (Get-Item -LiteralPath $app).VersionInfo.ProductVersion -replace '^(\d+\.\d+\.\d+)\.0$', '$1' }
+    }
+    # Opens Felti, or shows the open one, and waits until it answers.
+    $opens = { param($seconds)
+      $running = [bool](Get-Process Felti -ErrorAction SilentlyContinue | Where-Object Path -eq $app)
+      $before = Get-Content -LiteralPath $state -Raw -ErrorAction SilentlyContinue
+      Start-Process -FilePath $app
+      foreach ($second in 1..$seconds) {
+        Start-Sleep -Seconds 1
+        $now = Get-Content -LiteralPath $state -Raw -ErrorAction SilentlyContinue
+        if (-not $now -or ($now -eq $before -and -not $running)) { continue }
+        try {
+          $request = [Net.WebRequest]::Create(($now | ConvertFrom-Json).origin)
+          # This computer's own Felti: never through somebody's proxy.
+          $request.Proxy = $null
+          $request.Timeout = 5000
+          $request.GetResponse().Dispose()
+          return $true
+        } catch { continue }
+      }
+      $false
+    }
+    # Closing the same version would cut off whatever its agents are doing, and there is nothing to change.
+    $already = {
+      if ((& $installed) -eq $version -and (& $opens 60)) {
         Write-Host ((Words 'Felti {0} is already installed and open.' 'Felti {0} уже установлена и открыта.') -f $version)
         $true
       }
     }
     $problem = Words 'Could not look at the Felti on this computer. Nothing was changed.' 'Не удалось проверить Felti на этом компьютере. Ничего не изменилось.'
-    if (& $shown) { return }
+    $have = & $installed
+    if ($have -and $have -ne $version -and -not $env:FELTI_VERSION -and [version]($have -replace '-.*') -gt [version]$version) {
+      $problem = (Words 'Felti {0} on this computer is newer than {1}, the one given out here, and it did not open. Nothing was changed. Try to open it from the Start menu.' 'Felti {0} на этом компьютере новее, чем {1}, которую мы раздаём, но она не открылась. Ничего не изменилось. Попробуй открыть её из меню «Пуск».') -f $have, $version
+      if (-not (& $opens 180)) { throw $problem }
+      Write-Host ((Words 'Felti {0} on this computer is newer than {1}, the one given out here. It stays, and it is open.' 'Felti {0} на этом компьютере новее, чем {1}, которую мы раздаём. Она остаётся и уже открыта.') -f $have, $version)
+      return
+    }
+    if (& $already) { return }
+    if ($have -and $have -ne $version) {
+      Write-Host ((Words 'Felti {0} is here already. Putting {1} in its place: your agents and conversations stay.' 'Felti {0} уже стоит. Ставим на её место {1}: агенты и разговоры останутся.') -f $have, $version)
+    } elseif ($have -or (Test-Path -LiteralPath (Join-Path (Split-Path $app) 'resources'))) {
+      Write-Host (Words 'The Felti on this computer is damaged. Repairing it: your agents and conversations stay.' 'Felti на этом компьютере повреждена. Чиним её: агенты и разговоры останутся.')
+    }
 
     # At 2 Windows is still deciding, and stops nothing until it has.
     $policy = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -Name VerifiedAndReputablePolicyState -ErrorAction SilentlyContinue
@@ -107,10 +145,7 @@
     }
 
     # Another line, or the Update button, may have been quicker than this download.
-    if (& $shown) { return }
-    $felti = if ($env:FELTI_HOME) { $env:FELTI_HOME } else { Join-Path $env:USERPROFILE '.felti' }
-    $state = Join-Path $felti 'userdata\server-runtime.json'
-    $before = Get-Content -LiteralPath $state -Raw -ErrorAction SilentlyContinue
+    if ($have -ne $version -and (& $already)) { return }
     Write-Host (Words 'Installing Felti...' 'Устанавливаем Felti...')
     $problem = Words 'Windows could not install Felti. Run this line again.' 'Windows не смогла установить Felti. Запусти эту строку ещё раз.'
     $process = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
@@ -123,22 +158,8 @@
 
     Write-Host (Words 'Opening Felti...' 'Открываем Felti...')
     $problem = Words 'Felti is installed but has not opened. Open it from the Start menu.' 'Felti установлена, но не открылась. Открой её из меню «Пуск».'
-    Start-Process -FilePath $app
-    foreach ($second in 1..180) {
-      Start-Sleep -Seconds 1
-      $now = Get-Content -LiteralPath $state -Raw -ErrorAction SilentlyContinue
-      if (-not $now -or $now -eq $before) { continue }
-      try {
-        $request = [Net.WebRequest]::Create(($now | ConvertFrom-Json).origin)
-        # This computer's own Felti: never through somebody's proxy.
-        $request.Proxy = $null
-        $request.Timeout = 5000
-        $request.GetResponse().Dispose()
-      } catch { continue }
-      Write-Host (Words 'Felti is open.' 'Felti открыта.')
-      return
-    }
-    throw $problem
+    if (-not (& $opens 180)) { throw $problem }
+    Write-Host (Words 'Felti is open.' 'Felti открыта.')
   } catch {
     # PowerShell keeps only the words of a refusal, in the language of the system: they are compared
     # with what Windows itself calls a virus and a program that its rules do not let in.
