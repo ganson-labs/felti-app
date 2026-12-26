@@ -32,5 +32,6 @@ The command succeeds and says `Felti is open` or `already installed and open`, i
 
 - choose who will live with them, and sign in to Claude, ChatGPT or Google in the window
 - answer a question of the system, if it asks one
+- turn off Smart App Control on Windows, if the line says that it is in the way
 
 There is no Felti yet for a Mac with an Intel processor, for Windows on ARM or for a computer without a screen.

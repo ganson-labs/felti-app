@@ -40,6 +40,7 @@
     }
   }
 
+  $stranger = Words 'Smart App Control is on in this Windows. It lets in programs that Microsoft knows or that have a paid signature, and Felti has none yet. To use Felti, turn it off: Windows Security, App & browser control, Smart App Control settings. Then run this line again. Smart App Control goes off for every program, your antivirus stays on.' 'В этой Windows включено «Интеллектуальное управление приложениями» (Smart App Control). Оно пускает программы, которые Microsoft уже знает, и программы с платной подписью, а у Felti её пока нет. Чтобы пользоваться Felti, выключи его: «Безопасность Windows», «Управление приложениями и браузером», «Интеллектуальное управление приложениями». Потом запусти эту строку ещё раз. Выключится оно сразу для всех программ, антивирус останется.'
   $setup = $null
   $failed = $false
   $node = $env:ELECTRON_RUN_AS_NODE
@@ -47,8 +48,9 @@
   $problem = Words 'Could not check this computer. Nothing was changed.' 'Не удалось проверить этот компьютер. Ничего не изменилось.'
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    if (($env:PROCESSOR_ARCHITEW6432 + $env:PROCESSOR_ARCHITECTURE) -notmatch '^AMD64') {
-      $problem = Words 'Felti needs Windows on a 64-bit Intel or AMD computer.' 'Для Felti нужна Windows на 64-битном компьютере с Intel или AMD.'
+    # The computer's own, not this process's: a PowerShell made for Intel runs on ARM too.
+    if ([Environment]::GetEnvironmentVariable('PROCESSOR_ARCHITECTURE', 'Machine') -ne 'AMD64') {
+      $problem = Words 'Felti needs 64-bit Windows on an Intel or AMD processor. There is none for ARM yet. Nothing was changed.' 'Для Felti нужна 64-битная Windows на процессоре Intel или AMD. Для ARM её пока нет. Ничего не изменилось.'
       throw $problem
     }
 
@@ -81,9 +83,10 @@
     $problem = Words 'Could not look at the Felti on this computer. Nothing was changed.' 'Не удалось проверить Felti на этом компьютере. Ничего не изменилось.'
     if (& $shown) { return }
 
+    # At 2 Windows is still deciding, and stops nothing until it has.
     $policy = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -Name VerifiedAndReputablePolicyState -ErrorAction SilentlyContinue
     if ($policy.VerifiedAndReputablePolicyState -eq 1) {
-      $problem = Words 'Smart App Control is on in this Windows. It opens only programs with a paid signature, and Felti has none yet. Nothing was changed. You can turn it off in Windows Security, App & browser control, and run this line again. Windows may not let you turn it back on.' 'В этой Windows включён Smart App Control. Он открывает только программы с платной подписью, а у Felti её пока нет. Ничего не изменилось. Его можно выключить в «Безопасности Windows», раздел «Управление приложениями и браузером», и запустить эту строку ещё раз. Включить обратно Windows может не дать.'
+      $problem = $stranger
       throw $problem
     }
     if ((New-Object IO.DriveInfo $env:LOCALAPPDATA).AvailableFreeSpace -lt 2GB) {
@@ -137,6 +140,17 @@
     }
     throw $problem
   } catch {
+    # PowerShell keeps only the words of a refusal, in the language of the system: they are compared
+    # with what Windows itself calls a virus and a program that its rules do not let in.
+    $why = "$($_.Exception.Message)"
+    $refused = { param($codes) $codes | Where-Object { $why.Contains((New-Object ComponentModel.Win32Exception $_).Message.Trim(' .')) } }
+    if (& $refused 225, 226) {
+      $problem = Words 'The antivirus stopped Felti. Felti has no paid signature yet, and an antivirus can take it for a stranger. Open Windows Security, Protection history: if Felti is named there, you can allow it and run this line again.' 'Антивирус остановил Felti. Платной подписи у неё пока нет, и антивирус может принять её за чужую. Открой «Безопасность Windows», «Журнал защиты»: если там названа Felti, её можно разрешить и запустить эту строку ещё раз.'
+    } elseif (& $refused 4551, 4556, 4557, 4559, 4560) {
+      $problem = $stranger
+    } elseif (& $refused 1260) {
+      $problem = Words 'The rules of this computer do not let Felti in. Ask whoever looks after it.' 'Правила этого компьютера не пускают Felti. Спроси того, кто за ним следит.'
+    }
     Write-Host $problem
     $failed = $true
   } finally {
