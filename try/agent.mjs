@@ -1,7 +1,8 @@
 /**
  * A free agent for the trials. It speaks ACP, keeps what it was told in a file, and answers
  * `do: run <seconds>` after that long and `do: say <text>` with the text. Beside that file it keeps
- * the variables it was started with: whatever an agent runs has the same ones.
+ * the variables it was started with, which whatever an agent runs has too, and the session each
+ * order came in: an agent who lost its memory is given another one.
  */
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
@@ -20,6 +21,7 @@ async function answer({ sessionId, prompt }) {
   const told = prompt.map((block) => block.text ?? "").join("\n");
   await NodeFSP.appendFile(process.argv[2], told + "\n");
   const [, what, rest] = [...told.matchAll(/^do: (run|say) (.+)$/gm)].at(-1) ?? [];
+  await NodeFSP.appendFile(process.argv[2] + ".sessions", `${sessionId} ${rest}\n`);
   if (what === "run") await NodeTimersPromises.setTimeout(Number(rest) * 1000);
   const text = { run: "Finished.", say: rest }[what] ?? "Received.";
   const update = { sessionUpdate: "agent_message_chunk", content: { type: "text", text } };

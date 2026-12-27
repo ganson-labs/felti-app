@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: The draft to install, such as 0.2.0
+        description: The version to install first, such as 0.2.0
         required: true
       next:
-        description: A second draft, to try the Update button from the first one to it. May be empty.
+        description: The version that comes out next, to try the Update button from the first one to it. May be empty.
       systems:
         description: Where to try it
         type: choice
@@ -20,7 +20,7 @@ on:
           - '["windows-2025"]'
           - '["macos-15"]'
       stories:
-        description: What to try, any of these. The first and the last can do without a second draft
+        description: What to try, any of these. The first and the last can do without the next version
         default: '["the line", "over Felti", "T3 Code first", "Felti first", "a server"]'
       t3code:
         description: The real T3 Code to put beside Felti

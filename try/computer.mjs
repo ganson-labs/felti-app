@@ -251,6 +251,8 @@ export async function command(app, ...args) {
   NodeAssert.equal(code, 0, `${app.command} ${args.join(" ")}: ${said}`);
   return said;
 }
+/** The window that was opened last. */
+let shown;
 /**
  * Opens Felti so that this program can use its window, and answers with the ways to do that. With a
  * link it is a browser that opens it, for a Felti that has no window of its own.
@@ -314,8 +316,14 @@ export async function openWindow(link) {
       });
       socket.send(JSON.stringify({ id: mine, method, params }));
     });
+  // A page that loads anew under the question has not answered it: whoever waits asks again.
   const ask = (expression) =>
-    send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }).catch(
+      (error) => {
+        if (!/navigated or closed|context was destroyed|Cannot find context/.test(error.message))
+          throw error;
+      },
+    );
   const press = (name) =>
     until(`the button ${name}`, () =>
       ask(`(() => {
@@ -351,7 +359,15 @@ export async function openWindow(link) {
       NodePath.join(seen, `${name}.png`),
       Buffer.from(await send("Page.captureScreenshot", {}), "base64"),
     );
-  return { ask, press, says, tell, picture };
+  shown = {
+    ask,
+    press,
+    says,
+    tell,
+    picture,
+    reload: () => send("Page.reload", {}),
+  };
+  return shown;
 }
 
 /** The first conversation of a Felti nobody has met yet, held in its own window. */
@@ -364,6 +380,7 @@ export async function meet(link) {
     begin: (text) => window.tell(text),
     says: (text) => window.says(text),
     picture: (name) => window.picture(name),
+    reload: () => window.reload(),
     kept: () => until("the conversation in Felti", () => window.says("Kept by Felti"), 60),
     /** The line opens Felti as it is. For a look into its window it has to be opened once more. */
     async reopen() {
@@ -415,7 +432,8 @@ export async function trial(run) {
     await run();
     console.log("\nEverything passed.");
   } catch (error) {
-    await photograph("failed");
+    if (process.platform !== "linux" || process.env.DISPLAY) await photograph("failed");
+    else await shown?.picture("failed").catch(() => {});
     console.log(`\nAsked of the release: ${[...new Set(asked)].join(" ")}`);
     const logs = NodePath.join(userdata(), "logs");
     if (NodeFS.existsSync(logs))
