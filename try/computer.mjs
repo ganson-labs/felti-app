@@ -299,9 +299,10 @@ export async function openWindow() {
   const editor = `document.querySelector('[data-testid="composer-editor"]')`;
   async function tell(text) {
     await until("the place to write", () => ask(`${editor}?.offsetParent != null`));
-    await ask(`${editor}.focus()`);
+    // A Felti that was killed a moment after a message has it here again, as a draft: it is written over.
+    await ask(`(${editor}.focus(), getSelection().selectAllChildren(${editor}))`);
     await send("Input.insertText", { text });
-    await until("the text", () => ask(`${editor}.textContent.includes("${text}")`));
+    await until("the text", () => ask(`${editor}.textContent.trim() === "${text}"`));
     // Sending is closed for a moment after an agent appears. What was sent leaves the field.
     await until("the message to go", () =>
       ask(`(() => {
