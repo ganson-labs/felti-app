@@ -47,6 +47,8 @@ const signIn = [
   ..."sudo systemd-run --quiet --pipe --wait --collect --property=PAMName=login".split(" "),
   `--uid=${username}`,
   `--working-directory=${home}`,
+  // What a new Ubuntu gives everybody. GitHub's own has more.
+  ..."env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin".split(" "),
 ];
 /** What a person types there. It has to succeed, and answers with what it printed. */
 function type(text) {
@@ -176,11 +178,13 @@ await trial(async () => {
   await conversation.picture("browser-refused");
   const [, named] = /`(sudo [^`]+)`/.exec(refusal.words) ?? [];
   console.log("NAMED", named);
+  console.log(run("apt-cache", "rdepends", "--installed", "libnss3").said);
+  console.log(run("sudo", "apt-get", "install", "-s", "--no-install-recommends", "libnss3").said.slice(-1500));
   for (const how of [named, `bash -lc '${named}'`, "sudo ~/.local/bin/felti browser setup"])
     try {
       console.log("OK", how, type(how));
     } catch (error) {
-      console.log("FAILED", how, error.message.slice(0, 1500));
+      console.log("FAILED", how, error.message.slice(-1500));
     }
   console.log("ROOT", type(`find ~/.felti -user root`));
   const page = await look();
