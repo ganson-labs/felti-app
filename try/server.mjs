@@ -60,17 +60,20 @@ function link() {
   NodeAssert.ok(token, "felti pair gave no link");
   return `${state().origin}/pair#token=${token}`;
 }
-/** Every file of the agents' houses and what is in it. */
+/**
+ * Every file of the agents' houses and what is in it. A database folds its own journal into itself
+ * when Felti stops, so of those only the names count.
+ */
 function houses() {
   const folder = NodePath.join(FELTI.folder, "felti", "feltis");
   return Object.fromEntries(
     NodeFS.readdirSync(folder, { recursive: true, withFileTypes: true })
-      .filter((item) => item.isFile())
+      .filter((item) => item.isFile() && !/\.sqlite-(wal|shm)$/.test(item.name))
       .map((item) => NodePath.join(item.parentPath, item.name))
       .sort()
       .map((file) => [
         NodePath.relative(folder, file),
-        NodeCrypto.hash("sha256", NodeFS.readFileSync(file)),
+        file.endsWith(".sqlite") || NodeCrypto.hash("sha256", NodeFS.readFileSync(file)),
       ]),
   );
 }
