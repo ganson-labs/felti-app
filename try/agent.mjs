@@ -22,14 +22,16 @@ const models = {
 const tools = new Map();
 /** Calls one of them, as any agent does. Answers with its words, or with its refusal. */
 async function call(sessionId, name, args) {
-  const { url, headers = [] } = tools.get(sessionId).find((server) => server.url);
+  // It starts a program between the agent and its tools, and that program is told where they are.
+  const { env } = tools.get(sessionId).find((server) => server.name === "t3-code");
+  const told = Object.fromEntries(env.map((entry) => [entry.name, entry.value]));
   const sent = {
-    ...Object.fromEntries(headers.map((header) => [header.name, header.value])),
+    authorization: told.T3_ACP_MCP_AUTHORIZATION,
     accept: "application/json, text/event-stream",
     "content-type": "application/json",
   };
   const post = async (id, method, params) => {
-    const response = await fetch(url, {
+    const response = await fetch(told.T3_ACP_MCP_ENDPOINT, {
       method: "POST",
       headers: sent,
       body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
@@ -51,8 +53,11 @@ async function call(sessionId, name, args) {
   return { refused: Boolean(error ?? result.isError), words: error?.message ?? words };
 }
 async function browse(sessionId, url) {
-  const opened = await call(sessionId, "preview_open", { url });
-  const seen = opened.refused ? opened : await call(sessionId, "preview_snapshot", { save: true });
+  const look = async () => {
+    const opened = await call(sessionId, "preview_open", { url });
+    return opened.refused ? opened : call(sessionId, "preview_snapshot", { save: true });
+  };
+  const seen = await look().catch((error) => ({ refused: true, words: String(error.stack) }));
   await NodeFSP.appendFile(process.argv[2] + ".browsed", JSON.stringify(seen) + "\n");
 }
 
@@ -72,7 +77,7 @@ async function answer({ sessionId, prompt }) {
 const methods = {
   initialize: () => ({
     protocolVersion: 1,
-    agentCapabilities: { loadSession: true, mcpCapabilities: { http: true, sse: false } },
+    agentCapabilities: { loadSession: true },
     agentInfo: { name: "Recorder", version: "1" },
     authMethods: [],
   }),
