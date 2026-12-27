@@ -55,7 +55,9 @@ async function call(sessionId, name, args) {
 async function browse(sessionId, url) {
   const look = async () => {
     const opened = await call(sessionId, "preview_open", { url });
-    return opened.refused ? opened : call(sessionId, "preview_snapshot", { save: true });
+    return opened.refused
+      ? opened
+      : call(sessionId, "preview_snapshot", { save: true, includeImage: true });
   };
   const seen = await look().catch((error) => ({ refused: true, words: String(error.stack) }));
   await NodeFSP.appendFile(process.argv[2] + ".browsed", JSON.stringify(seen) + "\n");
