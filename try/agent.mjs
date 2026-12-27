@@ -72,7 +72,7 @@ async function answer({ sessionId, prompt }) {
 const methods = {
   initialize: () => ({
     protocolVersion: 1,
-    agentCapabilities: { loadSession: true },
+    agentCapabilities: { loadSession: true, mcpCapabilities: { http: true, sse: false } },
     agentInfo: { name: "Recorder", version: "1" },
     authMethods: [],
   }),
