@@ -12,7 +12,6 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import {
-  alive,
   answers,
   bringAgent,
   command,
@@ -26,6 +25,7 @@ import {
   publish,
   quit,
   received,
+  running,
   state,
   step,
   trial,
@@ -223,7 +223,6 @@ function untouched(app, before) {
   console.log(`${app.name}: ${Object.keys(before).length} files and records compared`);
   NodeAssert.deepEqual(changed, [], `${app.name} was changed`);
 }
-const running = (app) => alive(state(app)?.pid ?? 2 ** 30);
 /** Closed for good: what a program writes on its way out is written. */
 async function closed(app) {
   if (running(app)) await quit(app);

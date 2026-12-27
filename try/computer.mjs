@@ -135,6 +135,15 @@ export const state = (app = FELTI) => {
     return undefined;
   }
 };
+/** Windows only: whether a process of the program is left, by the name of its file. */
+function present(app) {
+  const image = NodePath.basename(app.program ?? "");
+  const list = ["/FI", `IMAGENAME eq ${image}`, "/NH", "/FO", "CSV"];
+  return NodeChildProcess.spawnSync("tasklist", list, { encoding: "utf8" }).stdout.includes(image);
+}
+/** A closed program leaves its number behind, and Windows soon gives that number to another one. */
+export const running = (app = FELTI) =>
+  alive(state(app)?.pid ?? 2 ** 30) && (!windows || present(app));
 /** How many changes of its shape the database has been through. */
 export function changes() {
   const path = NodePath.join(userdata(), "statev2.sqlite");
@@ -194,24 +203,16 @@ export async function quit(app = FELTI) {
   const { pid } = state(app);
   // The window outlives its server for a moment and tidies up.
   let window;
-  const image = NodePath.basename(app.program ?? "");
-  if (windows) NodeChildProcess.spawnSync("taskkill", ["/IM", image, "/F"]);
+  if (windows)
+    NodeChildProcess.spawnSync("taskkill", ["/IM", NodePath.basename(app.program ?? ""), "/F"]);
   else {
     const lock = NodeFS.readlinkSync(NodePath.join(profile(app), "SingletonLock"));
     window = Number(lock.split("-").at(-1));
     process.kill(window);
   }
-  const open = () =>
-    windows
-      ? NodeChildProcess.spawnSync(
-          "tasklist",
-          ["/FI", `IMAGENAME eq ${image}`, "/NH", "/FO", "CSV"],
-          {
-            encoding: "utf8",
-          },
-        ).stdout.includes(image)
-      : alive(window);
-  await until(`${app.name} to close`, () => !alive(pid) && !open());
+  await until(`${app.name} to close`, () =>
+    windows ? !present(app) : !alive(pid) && !alive(window),
+  );
 }
 
 /** The command a person types in a terminal. Answers with what it printed. */
@@ -325,7 +326,7 @@ export async function meet() {
     kept: () => until("the conversation in Felti", () => window.says("Kept by Felti"), 60),
     /** The line opens Felti as it is. For a look into its window it has to be opened once more. */
     async reopen() {
-      if (alive(state()?.pid ?? 2 ** 30)) await quit();
+      if (running()) await quit();
       window = await openWindow();
       await conversation.kept();
     },
