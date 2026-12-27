@@ -180,8 +180,7 @@ await trial(async () => {
   NodeAssert.match(refusal.words, /blocks the sandbox/);
   const [, named] = /`(sudo [^`]+)`/.exec(refusal.words) ?? [];
   NodeAssert.ok(named, "the refusal names no command");
-  // The release that is tried now still names it for a terminal that has felti on its path.
-  type(named.replace(/env "PATH=.PATH" felti/, "~/.local/bin/felti"));
+  type(named);
   const seen = await look();
   NodeAssert.equal(seen.refused, false, seen.words);
   const { title, screenshotPath } = seen.page;
