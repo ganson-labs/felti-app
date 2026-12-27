@@ -20,8 +20,8 @@ on:
           - '["windows-2025"]'
           - '["macos-15"]'
       stories:
-        description: What to try, any of these. Only the first one can do without a second draft
-        default: '["the line", "over Felti", "T3 Code first", "Felti first"]'
+        description: What to try, any of these. The first and the last can do without a second draft
+        default: '["the line", "over Felti", "T3 Code first", "Felti first", "a server"]'
       t3code:
         description: The real T3 Code to put beside Felti
         default: 0.1.18
@@ -46,6 +46,10 @@ jobs:
       matrix:
         machine: ${{ fromJSON(inputs.systems) }}
         story: ${{ fromJSON(inputs.stories) }}
+        # Without a screen Felti is published for Linux only.
+        exclude:
+          - { machine: windows-2025, story: a server }
+          - { machine: macos-15, story: a server }
     runs-on: ${{ matrix.machine }}
     env:
       STORY: ${{ matrix.story }}
@@ -64,13 +68,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           case "$RUNNER_OS" in
-            Linux) files='*.AppImage' list='latest-linux.yml' ;;
-            Windows) files='*.exe*' list='latest.yml' ;;
-            macOS) files='*.zip*' list='latest-mac.yml' ;;
+            Linux) files=('*.AppImage' 'felti-*.tar.gz') list='latest-linux.yml' ;;
+            Windows) files=('*.exe*') list='latest.yml' ;;
+            macOS) files=('*.zip*') list='latest-mac.yml' ;;
           esac
           for version in "$VERSION" ${NEXT:+"$NEXT"}; do
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$version has to look like 0.2.0"; exit 1; }
-            gh release download "v$version" -R "$GITHUB_REPOSITORY" -D "files/$version" -p "$files" -p "$list"
+            gh release download "v$version" -R "$GITHUB_REPOSITORY" -D "files/$version" "${files[@]/#/--pattern=}" -p "$list"
           done
 
       - name: Take a real T3 Code
@@ -88,7 +92,7 @@ jobs:
           echo "THEIRS=theirs/$T3CODE/$theirs" >> "$GITHUB_ENV"
 
       - name: A screen and a session, as a desktop has them
-        if: ${{ runner.os == 'Linux' }}
+        if: ${{ runner.os == 'Linux' && matrix.story != 'a server' }}
         run: sudo apt-get update && sudo apt-get install --yes xvfb imagemagick dbus-x11 xdg-utils
 
       # A new Mac has a stand-in for git that opens Apple's "install the tools" window.
@@ -108,8 +112,9 @@ jobs:
             'over Felti') story=(try/over.mjs files) ;;
             'T3 Code first') story=(try/beside.mjs files "$THEIRS" t3) ;;
             'Felti first') story=(try/beside.mjs files "$THEIRS" felti) ;;
+            'a server') story=(try/server.mjs files) ;;
           esac
-          ${{ runner.os == 'Linux' && 'dbus-run-session xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24"' || '' }} \
+          ${{ runner.os == 'Linux' && matrix.story != 'a server' && 'dbus-run-session xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24"' || '' }} \
             node "${story[@]}" "$VERSION" ${NEXT:+"$NEXT"}
 
       - name: Pictures, back into the draft that is not published

@@ -53,7 +53,17 @@ function copies() {
   const entries = NodePath.join(home, ".local/share/applications");
   return [
     // The drafts this trial serves lie under the home folder too.
-    ...list("find", home, "-path", NodePath.resolve(files), "-prune", "-o", "-name", "Felti*.AppImage", "-print"),
+    ...list(
+      "find",
+      home,
+      "-path",
+      NodePath.resolve(files),
+      "-prune",
+      "-o",
+      "-name",
+      "Felti*.AppImage",
+      "-print",
+    ),
     ...list("grep", "-lr", "^Name=Felti", entries),
   ];
 }

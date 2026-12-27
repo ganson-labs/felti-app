@@ -52,6 +52,8 @@ export function publish(from, which) {
       NodePath.join(files, which),
       `${address}/files/${which}`,
       site,
+      // Only this system's files are here, and an earlier version may not have all of them.
+      "--part",
     ],
     { stdio: "inherit" },
   );
@@ -61,9 +63,23 @@ export function publish(from, which) {
 /**
  * The line itself. The last word proves that the terminal is still there after it. `refuses` is
  * what it says when it changes nothing, `which` asks for a version, `language` is the system's.
+ * `through` is the command that brings a person to the computer, where they do not sit at it.
  */
-export async function line({ says, refuses, which = "", language = "en-US", env } = {}) {
-  const [program, ...args] = windows
+export async function line({
+  says,
+  refuses,
+  which = "",
+  language = "en-US",
+  env,
+  through = [],
+} = {}) {
+  const settings = {
+    ...env,
+    FELTI_RELEASE_URL: address,
+    FELTI_VERSION: which,
+    ...(mac ? {} : { LC_ALL: language.replace("-", "_") + ".UTF-8" }),
+  };
+  const typed = windows
     ? [
         "powershell",
         "-NoProfile",
@@ -74,14 +90,11 @@ export async function line({ says, refuses, which = "", language = "en-US", env 
          'still here'; exit $code`,
       ]
     : ["sh", "-c", `curl -fsSL ${address}/install.sh | sh; code=$?; echo still here; exit $code`];
+  const [program, ...args] = through.length
+    ? [...through, "env", ...Object.entries(settings).map((pair) => pair.join("=")), ...typed]
+    : typed;
   const child = NodeChildProcess.spawn(program, args, {
-    env: {
-      ...process.env,
-      ...env,
-      FELTI_RELEASE_URL: address,
-      FELTI_VERSION: which,
-      ...(mac ? {} : { LC_ALL: language.replace("-", "_") + ".UTF-8" }),
-    },
+    env: { ...process.env, ...settings },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let said = "";
@@ -199,6 +212,14 @@ export function resources(pid) {
   return NodePath.join(NodePath.dirname(program), "resources");
 }
 
+/** An agent who does not come with a release must not be in one. The log is open, so it does not say who. */
+export function onlyPublished(packs) {
+  const others = NodeFS.readdirSync(NodePath.join(packs, "feltis"), { withFileTypes: true }).filter(
+    (item) => item.isDirectory() && ![".custom", "tosya"].includes(item.name),
+  );
+  NodeAssert.equal(others.length, 0, "agents that do not come with a release are in it");
+}
+
 export async function quit(app = FELTI) {
   const { pid } = state(app);
   // The window outlives its server for a moment and tidies up.
@@ -230,8 +251,11 @@ export async function command(app, ...args) {
   NodeAssert.equal(code, 0, `${app.command} ${args.join(" ")}: ${said}`);
   return said;
 }
-/** Opens Felti so that this program can use its window, and answers with the ways to do that. */
-export async function openWindow() {
+/**
+ * Opens Felti so that this program can use its window, and answers with the ways to do that. With a
+ * link it is a browser that opens it, for a Felti that has no window of its own.
+ */
+export async function openWindow(link) {
   const settings = {
     FELTI_RELEASE_URL: address,
     FELTI_DEFAULT_PROVIDER: "recorder",
@@ -239,15 +263,24 @@ export async function openWindow() {
   };
   const port = "--remote-debugging-port=9333";
   // On a Mac as a person does: a program started by its file gets a second icon in the Dock.
-  const [program, ...args] = mac
+  const [program, ...args] = link
     ? [
-        "open",
-        FELTI.program.replace(/\/Contents\/.*/, ""),
-        ...Object.entries(settings).flatMap(([name, value]) => ["--env", `${name}=${value}`]),
-        "--args",
+        "google-chrome",
+        "--headless=new",
+        "--window-size=1440,900",
+        `--user-data-dir=${NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "browser-"))}`,
         port,
+        link,
       ]
-    : [FELTI.program, port];
+    : mac
+      ? [
+          "open",
+          FELTI.program.replace(/\/Contents\/.*/, ""),
+          ...Object.entries(settings).flatMap(([name, value]) => ["--env", `${name}=${value}`]),
+          "--args",
+          port,
+        ]
+      : [FELTI.program, port];
   const child = NodeChildProcess.spawn(program, args, {
     detached: true,
     stdio: "ignore",
@@ -277,7 +310,7 @@ export async function openWindow() {
         socket.removeEventListener("close", gone);
         const wrong = error ?? result.exceptionDetails;
         if (wrong) reject(new Error(JSON.stringify(wrong)));
-        else resolve(result.result?.value);
+        else resolve(result.result?.value ?? result.data);
       });
       socket.send(JSON.stringify({ id: mine, method, params }));
     });
@@ -312,18 +345,25 @@ export async function openWindow() {
       })()`),
     );
   }
-  return { ask, press, says, tell };
+  /** What the window itself shows, where there is no screen to photograph. */
+  const picture = async (name) =>
+    NodeFS.writeFileSync(
+      NodePath.join(seen, `${name}.png`),
+      Buffer.from(await send("Page.captureScreenshot", {}), "base64"),
+    );
+  return { ask, press, says, tell, picture };
 }
 
 /** The first conversation of a Felti nobody has met yet, held in its own window. */
-export async function meet() {
+export async function meet(link) {
   bringAgent();
-  let window = await openWindow();
+  let window = await openWindow(link);
   await window.press("/^(Tosya|Тося)$/");
   await window.press("/^(Meet|Познакомиться)$/");
   const conversation = {
     begin: (text) => window.tell(text),
     says: (text) => window.says(text),
+    picture: (name) => window.picture(name),
     kept: () => until("the conversation in Felti", () => window.says("Kept by Felti"), 60),
     /** The line opens Felti as it is. For a look into its window it has to be opened once more. */
     async reopen() {

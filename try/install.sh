@@ -1,6 +1,8 @@
 #!/bin/sh
 # Installs Felti on a Mac or a Linux desktop. If it is here already, there is still one Felti after
 # this: an older one is updated, a damaged one is repaired, the same or a newer one is only opened.
+# On a Linux computer without a screen it installs the same Felti without the window, as a service
+# that starts with the computer.
 # Nothing here needs an administrator, and your agents and conversations in ~/.felti stay as they are.
 #
 #   curl -fsSL https://felti.ganson.io/install.sh | sh
@@ -69,7 +71,8 @@ installed() {
 }
 # Whether every file of it is as it was made.
 whole() {
-  if [ "$system" = mac ]; then codesign --verify --deep "$app" 2>/dev/null
+  if [ "$system" = server ]; then [ "$(cat "$folder/$1/.install-complete" 2>/dev/null)" = "$1" ]
+  elif [ "$system" = mac ]; then codesign --verify --deep "$app" 2>/dev/null
   else [ "$(sha256 "$app")" = "${line%% *}" ]; fi
 }
 newer() {
@@ -130,6 +133,36 @@ back() {
     "$2 Прежняя Felti снова на месте. Агенты и разговоры не тронуты."
 }
 
+# Without a screen: the service of this version, started now and with the computer.
+serve() {
+  say "Starting Felti…" "Запускаем Felti…"
+  (
+    # What T3 Code gives its agents is not for Felti, when one of them has run this line.
+    # shellcheck disable=SC2046 # One name on a line, and none has a space.
+    unset ELECTRON_RUN_AS_NODE $(env | grep -E '^T3(CODE|_)[A-Z0-9_]*=' | cut -d= -f1)
+    # Asked for by its number, an earlier one is what the person wants.
+    "$folder/$version/felti" service install --base-dir "${FELTI_HOME:-$HOME/.felti}" \
+      ${FELTI_VERSION:+--allow-downgrade} >&2
+  ) ||
+    fail "Felti $version is here but does not run in the background. The reason is above. After that, run this line again." \
+      "Felti $version на месте, но в фоне не работает. Причина выше. Когда исправишь, запусти эту строку ещё раз."
+  n=0
+  while [ "$n" -lt 180 ]; do
+    origin="$(sed -n 's/.*"origin":"\([^"]*\)".*/\1/p' "$state" 2>/dev/null || true)"
+    if grep -q "\"serverVersion\":\"$version\"" "$state" 2>/dev/null && answers "$origin"; then
+      say "Felti $version works in the background and starts with this computer." \
+        "Felti $version работает в фоне и запускается вместе с этим компьютером."
+      say "Connect your own Felti to it: ~/.local/bin/felti up" \
+        "Подключи к ней свою Felti: ~/.local/bin/felti up"
+      return
+    fi
+    n=$((n + 1))
+    sleep 1
+  done
+  fail "Felti is installed but does not answer. What it says: ${state%/*}/logs/boot-service.log" \
+    "Felti установлена, но не отвечает. Что она говорит: ${state%/*}/logs/boot-service.log"
+}
+
 main() {
   machine="$(uname -m)"
   # A terminal under Rosetta, or a program made for Intel, says x86_64 on Apple silicon too.
@@ -156,9 +189,15 @@ main() {
     profile="${XDG_CONFIG_HOME:-$HOME/.config}/felti"
     folder="${FELTI_APP_DIR:-${FELTI_HOME:-$HOME/.felti}/app}"
     app="$folder/Felti.AppImage"
-    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] ||
-      fail "Felti opens a window, and there is no screen here. Run this line on the computer itself." \
-        "Felti открывает окно, а экрана здесь нет. Запусти эту строку на самом компьютере."
+    if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+      # Somebody's desktop, reached from another computer: its window has to open there.
+      [ ! -e "$app" ] ||
+        fail "Felti opens a window, and there is no screen here. Run this line on the computer itself." \
+          "Felti открывает окно, а экрана здесь нет. Запусти эту строку на самом компьютере."
+      system=server
+      case "$machine" in x86_64) file='-linux-x64\.tar\.gz' ;; *) file='-linux-arm64\.tar\.gz' ;; esac
+      folder="${FELTI_HOME:-$HOME/.felti}/runtime/versions"
+    fi
   fi
   state="${FELTI_HOME:-$HOME/.felti}/userdata/server-runtime.json"
 
@@ -184,34 +223,45 @@ main() {
   [ -n "$line" ] || fail "There is no Felti for this computer yet." "Для этого компьютера Felti пока нет."
   # The address of a file names its version: …/v0.2.0/Felti-….
   version="$(printf '%s' "$line" | sed -n 's|.*/v\{0,1\}\([0-9][0-9.]*\)/[^/]*$|\1|p')"
-  already() {
-    say "Felti $version is already installed and open." "Felti $version уже установлена и открыта."
-  }
-  if shown "$version"; then already && return; fi
-  have="$(installed)"
-  if [ -z "$have" ]; then
-    [ ! -e "$app" ] || say "The Felti on this computer is damaged. Repairing it: your agents and conversations stay." \
-      "Felti на этом компьютере повреждена. Чиним её: агенты и разговоры останутся."
-  elif [ "$have" = "$version" ]; then
-    if whole; then
-      close || fail "Felti does not close. Close it yourself and run this line again." \
-        "Felti не закрывается. Закрой её и запусти эту строку ещё раз."
-      opens || fail "Felti $version is installed but did not open. Try to open it from here: $app" \
-        "Felti $version установлена, но не открылась. Попробуй открыть её отсюда: $app"
-      already && return
+  if [ "$system" = server ]; then
+    have="$(sed -n 's/.*"serverVersion":"\([^"]*\)".*/\1/p' "$state" 2>/dev/null || true)"
+    if [ -z "${FELTI_VERSION:-}" ] && [ -n "$have" ] && newer "$have" "$version" && whole "$have"; then
+      version="$have"
     fi
-    say "The Felti on this computer is damaged. Repairing it: your agents and conversations stay." \
-      "Felti на этом компьютере повреждена. Чиним её: агенты и разговоры останутся."
-  # Asked for by its number, an earlier one is what the person wants.
-  elif [ -z "${FELTI_VERSION:-}" ] && newer "$have" "$version"; then
-    shown "$have" || opens || fail "Felti $have on this computer is newer than $version, the one given out here, and it did not open. Nothing was changed. Try to open it from here: $app" \
-      "Felti $have на этом компьютере новее, чем $version, которую мы раздаём, но она не открылась. Ничего не изменилось. Попробуй открыть её отсюда: $app"
-    say "Felti $have on this computer is newer than $version, the one given out here. It stays, and it is open." \
-      "Felti $have на этом компьютере новее, чем $version, которую мы раздаём. Она остаётся и уже открыта."
-    return
+    if whole "$version"; then
+      serve
+      return
+    fi
   else
-    say "Felti $have is here already. Putting $version in its place: your agents and conversations stay." \
-      "Felti $have уже стоит. Ставим на её место $version: агенты и разговоры останутся."
+    already() {
+      say "Felti $version is already installed and open." "Felti $version уже установлена и открыта."
+    }
+    if shown "$version"; then already && return; fi
+    have="$(installed)"
+    if [ -z "$have" ]; then
+      [ ! -e "$app" ] || say "The Felti on this computer is damaged. Repairing it: your agents and conversations stay." \
+        "Felti на этом компьютере повреждена. Чиним её: агенты и разговоры останутся."
+    elif [ "$have" = "$version" ]; then
+      if whole; then
+        close || fail "Felti does not close. Close it yourself and run this line again." \
+          "Felti не закрывается. Закрой её и запусти эту строку ещё раз."
+        opens || fail "Felti $version is installed but did not open. Try to open it from here: $app" \
+          "Felti $version установлена, но не открылась. Попробуй открыть её отсюда: $app"
+        already && return
+      fi
+      say "The Felti on this computer is damaged. Repairing it: your agents and conversations stay." \
+        "Felti на этом компьютере повреждена. Чиним её: агенты и разговоры останутся."
+    # Asked for by its number, an earlier one is what the person wants.
+    elif [ -z "${FELTI_VERSION:-}" ] && newer "$have" "$version"; then
+      shown "$have" || opens || fail "Felti $have on this computer is newer than $version, the one given out here, and it did not open. Nothing was changed. Try to open it from here: $app" \
+        "Felti $have на этом компьютере новее, чем $version, которую мы раздаём, но она не открылась. Ничего не изменилось. Попробуй открыть её отсюда: $app"
+      say "Felti $have on this computer is newer than $version, the one given out here. It stays, and it is open." \
+        "Felti $have на этом компьютере новее, чем $version, которую мы раздаём. Она остаётся и уже открыта."
+      return
+    else
+      say "Felti $have is here already. Putting $version in its place: your agents and conversations stay." \
+        "Felti $have уже стоит. Ставим на её место $version: агенты и разговоры останутся."
+    fi
   fi
   free="$(df -Pk "$folder" | awk 'NR == 2 { print int($4 / 1048576) }')"
   [ "$free" -ge "$room" ] ||
@@ -226,6 +276,18 @@ main() {
     fail "The file did not arrive whole. Nothing was changed. Run this line again." \
       "Файл пришёл повреждённым. Ничего не изменилось. Запусти эту строку ещё раз."
 
+  if [ "$system" = server ]; then
+    mkdir "$work/new"
+    tar -xzf "$download" -C "$work/new" --strip-components=1 && "$work/new/felti" --version >/dev/null ||
+      fail "Felti does not run on this system. Nothing was changed." \
+        "На этой системе Felti не запускается. Ничего не изменилось."
+    # The mark by which the service knows a whole copy (apps/server/src/cloud/pinnedRuntime.ts).
+    printf '%s\n' "$version" >"$work/new/.install-complete"
+    rm -rf "${folder:?}/$version"
+    mv "$work/new" "$folder/$version"
+    serve
+    return
+  fi
   if [ "$system" = mac ]; then
     mkdir "$work/new"
     ditto -x -k "$download" "$work/new" || fail "Could not unpack Felti. Nothing was changed." \

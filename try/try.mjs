@@ -16,6 +16,7 @@ import {
   FELTI,
   line,
   mac,
+  onlyPublished,
   openWindow,
   photograph,
   publish,
@@ -42,12 +43,7 @@ await trial(async () => {
   const first = await answers(version);
   console.log(`Open after ${Math.round((Date.now() - started) / 1000)} s.`);
   await photograph("installed");
-  const feltis = NodePath.join(resources(first.pid), "packs", "feltis");
-  const others = NodeFS.readdirSync(feltis, { withFileTypes: true }).filter(
-    (item) => item.isDirectory() && ![".custom", "tosya"].includes(item.name),
-  );
-  // Everybody can read the log, so it does not say who.
-  NodeAssert.equal(others.length, 0, "agents that do not come with a release are in it");
+  onlyPublished(NodePath.join(resources(first.pid), "packs"));
 
   step("The line runs again while an agent works: the answer arrives");
   await quit();

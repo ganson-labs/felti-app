@@ -1,0 +1,147 @@
+/**
+ * Felti on a Linux computer without a screen: the line installs a service, which goes on after the
+ * person has left, keeps its agent through a repeated line and a restart, and goes away the way
+ * install.md says, leaving the agent for a Felti that comes back.
+ *
+ *   node server.mjs <folder with a folder per version> 0.2.0 [0.2.1]
+ *
+ * It takes the last version: 0.2.0 had no file for a server.
+ */
+import * as NodeAssert from "node:assert/strict";
+import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
+import * as NodeNet from "node:net";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+import {
+  answers,
+  asked,
+  FELTI,
+  home,
+  line,
+  meet,
+  onlyPublished,
+  publish,
+  state,
+  step,
+  trial,
+  until,
+  userdata,
+} from "./computer.mjs";
+
+const [files] = process.argv.slice(2);
+const version = process.argv.at(-1);
+const { username } = NodeOS.userInfo();
+const run = (program, ...args) => {
+  const { status, stdout, stderr } = NodeChildProcess.spawnSync(program, args, {
+    encoding: "utf8",
+  });
+  return { status, said: `${stdout ?? ""}${stderr ?? ""}`.trim() };
+};
+/** Every command comes in a session of its own that ends with it, as over SSH. */
+const signIn = [
+  ..."sudo systemd-run --quiet --pipe --wait --collect --property=PAMName=login".split(" "),
+  `--uid=${username}`,
+  `--working-directory=${home}`,
+];
+/** What a person types there. It has to succeed, and answers with what it printed. */
+function type(text) {
+  const [program, ...args] = [...signIn, "sh", "-c", text];
+  const { status, said } = run(program, ...args);
+  NodeAssert.equal(status, 0, `${text}: ${said}`);
+  return said;
+}
+const install = () => line({ says: /works in the background/, through: signIn });
+/** A link into the Felti of the server, opened on the server itself. It stays out of the log. */
+function link() {
+  const [, token] = /\/pair\S*#token=(\S+)/.exec(type("~/.local/bin/felti pair")) ?? [];
+  NodeAssert.ok(token, "felti pair gave no link");
+  return `${state().origin}/pair#token=${token}`;
+}
+/** Every file of the agents' houses and what is in it. */
+function houses() {
+  const folder = NodePath.join(userdata(), "feltis");
+  return Object.fromEntries(
+    NodeFS.readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((item) => item.isFile())
+      .map((item) => NodePath.join(item.parentPath, item.name))
+      .sort()
+      .map((file) => [
+        NodePath.relative(folder, file),
+        NodeCrypto.hash("sha256", NodeFS.readFileSync(file)),
+      ]),
+  );
+}
+/** Whether somebody else could listen there now. */
+const free = (port) =>
+  new Promise((resolve) => {
+    const server = NodeNet.createServer();
+    server.once("error", () => resolve(false));
+    server.listen(port, () => server.close(() => resolve(true)));
+  });
+
+await trial(async () => {
+  NodeAssert.ok(!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY, "there is a screen here");
+  NodeAssert.ok(!NodeFS.existsSync(FELTI.folder), "Felti has been here before");
+  // On a new server nothing of a person runs after they have left.
+  run("sudo", "loginctl", "disable-linger", username);
+
+  step(`A server without Felti: the line installs ${version} as a service`);
+  publish(files, version);
+  const started = Date.now();
+  await install();
+  const first = await answers(version);
+  console.log(`Answers after ${Math.round((Date.now() - started) / 1000)} s.`);
+  onlyPublished(NodePath.join(FELTI.folder, "runtime", "versions", version, "packs"));
+  NodeAssert.equal(run("loginctl", "show-user", username, "--property=Linger").said, "Linger=yes");
+  console.log(type("~/.local/bin/felti service status"));
+
+  step("It restarts with an agent, who is met from a browser");
+  const settings = ["FELTI_DEFAULT_PROVIDER=recorder", "FELTI_DEFAULT_MODEL=recorder", ""];
+  NodeFS.writeFileSync(NodePath.join(FELTI.folder, "service.env"), settings.join("\n"));
+  type("~/.local/bin/felti service restart");
+  await until("the service to be another one", () => state() && state().pid !== first.pid);
+  await answers(version);
+  const conversation = await meet(link());
+  await conversation.picture("met");
+
+  step("The line runs again: the service goes on, and nothing is downloaded");
+  const open = state();
+  const loads = () => asked.filter((path) => path.startsWith("/files/")).length;
+  const before = loads();
+  await install();
+  NodeAssert.deepEqual(state(), open, "the line restarted the service");
+  NodeAssert.equal(loads(), before, "the line downloaded Felti again");
+
+  step("The service restarts: the agent goes on with the conversation");
+  type("~/.local/bin/felti service restart");
+  await until("the service to be another one", () => state() && state().pid !== open.pid);
+  const { origin, pid } = await answers(version);
+  // The page still shows what was said before, so only a new answer counts.
+  await conversation.begin("do: say Still here");
+  await until("an answer after the restart", () => conversation.says("Still here"));
+  await conversation.picture("after-the-restart");
+
+  step("Felti is removed the way install.md says: the port is free, the houses are in place");
+  const kept = houses();
+  NodeAssert.ok(Object.keys(kept).length, "there was no house");
+  const told = NodeFS.readFileSync(new URL("install.md", import.meta.url), "utf8");
+  const [ours] = /^- \*\*A server:.*$/m.exec(told);
+  for (const [, text] of ours.matchAll(/`([^`]+)`/g)) console.log(`${text}\n${type(text)}`);
+  NodeAssert.ok(await free(new URL(origin).port), "somebody still listens on the port");
+  NodeAssert.equal(run("pgrep", "-fa", `${FELTI.folder}/runtime`).said, "", "a process is left");
+  NodeAssert.equal(
+    run("find", NodePath.join(home, ".config/systemd"), "-iname", "*felti*").said,
+    "",
+  );
+  NodeAssert.ok(!NodeFS.existsSync(NodePath.join(home, ".local/bin/felti")), "the command is left");
+  NodeAssert.deepEqual(houses(), kept, "the houses changed");
+
+  step("Felti comes back: the agent is there with the conversation");
+  await install();
+  NodeAssert.notEqual((await answers(version)).pid, pid);
+  await conversation.begin("do: say Back again");
+  await until("an answer after the removal", () => conversation.says("Back again"));
+  await conversation.picture("back");
+});
