@@ -22,6 +22,9 @@ export const site = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "felti-sit
 const seen = NodePath.resolve("seen");
 NodeFS.mkdirSync(seen, { recursive: true });
 
+/** Puts a file beside the pictures. */
+export const keep = (file, name) => NodeFS.copyFileSync(file, NodePath.join(seen, name));
+
 /** Every path the release was asked for. */
 export const asked = [];
 let files;

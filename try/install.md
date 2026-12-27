@@ -4,7 +4,7 @@ Felti is an app with AI agents that live on the person's own computer. Run one l
 
 Run it on the computer where the person sits, as that person. It needs no administrator, so no `sudo`.
 
-A Linux server takes the same line. Without a screen it installs Felti without the window, as a service that starts with the computer, before anyone signs in. Then `~/.local/bin/felti up` on the server shows how to connect the person's own Felti to it. It needs a system with systemd. If the line says that lingering is off, an administrator runs `sudo loginctl enable-linger <that person>` once, and the line is run again.
+A Linux server takes the same line. Without a screen it installs Felti without the window, as a service that starts with the computer, before anyone signs in. Then `~/.local/bin/felti up` on the server shows how to connect the person's own Felti to it. It needs a system with systemd. If the line says that lingering is off, an administrator runs `sudo loginctl enable-linger <that person>` once, and the line is run again. Agents there have a browser of their own: for it to start, run `sudo ~/.local/bin/felti browser setup` once, as that person. If an agent then still says that libraries are missing, run it once more.
 
 **Mac with Apple silicon and macOS 13 or newer, Linux desktop**
 

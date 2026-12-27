@@ -1,7 +1,8 @@
 /**
  * Felti on a Linux computer without a screen: the line installs a service, which goes on after the
- * person has left, keeps its agent through a repeated line and a restart, and goes away the way
- * install.md says, leaving the agent for a Felti that comes back.
+ * person has left and keeps its agent through a repeated line and a restart. The agent's browser
+ * opens a page once the command it names has been run. Felti goes away the way install.md says,
+ * leaving the agent for a Felti that comes back.
  *
  *   node server.mjs <folder with a folder per version> 0.2.0 [0.2.1]
  *
@@ -20,6 +21,7 @@ import {
   asked,
   FELTI,
   home,
+  keep,
   line,
   meet,
   onlyPublished,
@@ -42,6 +44,7 @@ const run = (program, ...args) => {
   });
   return { status, said: `${stdout ?? ""}${stderr ?? ""}`.trim() };
 };
+const guide = NodeFS.readFileSync(new URL("install.md", import.meta.url), "utf8");
 /** Every command comes in a session of its own that ends with it, as over SSH. */
 const signIn = [
   ..."sudo systemd-run --quiet --pipe --wait --collect --property=PAMName=login".split(" "),
@@ -157,11 +160,11 @@ await trial(async () => {
   step(
     "The agent's browser: it names the command that lets it start here, and then it opens a page",
   );
-  // A bare server has none of the browser's libraries. The Chrome that is open has them already.
-  type("sudo dpkg --remove --force-depends libnss3");
+  // A bare server has none of the browser's libraries. The Chrome that is open has loaded them already.
+  type("sudo apt-get remove --yes libnss3");
   NodeFS.writeFileSync(
     NodePath.join(site, "page.html"),
-    "<title>A page</title><body style='background:#1d6b45;color:white;font:60px sans-serif'>Seen by the agent",
+    "<title>Seen by the agent</title><body style='background:#1d6b45;color:white;font:60px sans-serif'>Seen by the agent",
   );
   let looks = 0;
   const look = async () => {
@@ -174,28 +177,26 @@ await trial(async () => {
     return JSON.parse(all().at(-1));
   };
   const refusal = await look();
-  console.log(refusal.words.slice(0, 1500));
-  await conversation.picture("browser-refused");
+  NodeAssert.ok(refusal.refused, "the browser started on a server that was not made ready");
+  console.log(refusal.words);
   const [, named] = /`(sudo [^`]+)`/.exec(refusal.words) ?? [];
-  console.log("NAMED", named);
-  console.log(run("apt-cache", "rdepends", "--installed", "libnss3").said);
-  console.log(run("sudo", "apt-get", "install", "-s", "--no-install-recommends", "libnss3").said.slice(-1500));
-  for (const how of [named, `bash -lc '${named}'`, "sudo ~/.local/bin/felti browser setup"])
-    try {
-      console.log("OK", how, type(how));
-    } catch (error) {
-      console.log("FAILED", how, error.message.slice(-1500));
-    }
-  console.log("ROOT", type(`find ~/.felti -user root`));
+  NodeAssert.ok(named, "the refusal names no command");
+  // The release that is tried now still names it for a terminal that has felti on its path.
+  type(named.replace(/env "PATH=.PATH" felti/, "~/.local/bin/felti"));
   const page = await look();
-  console.log(page.refused, page.words.slice(0, 1500));
-  await conversation.picture("browser");
+  NodeAssert.equal(page.refused, false, page.words);
+  const { title, screenshotPath } = JSON.parse(page.words);
+  NodeAssert.equal(title, "Seen by the agent");
+  keep(screenshotPath, "page-the-agent-saw.png");
+  // The same as install.md says it, for whoever comes to it first. It finds the home by itself.
+  const [, early] = /`(sudo [^`]+ browser setup)`/.exec(guide);
+  NodeAssert.match(type(early), /This host is ready/);
+  NodeAssert.equal(type("find ~/.felti -user root"), "", "it left files the person cannot change");
 
   step("Felti is removed the way install.md says: the port is free, the houses are in place");
   const kept = houses();
   NodeAssert.ok(Object.keys(kept).length, "there was no house");
-  const told = NodeFS.readFileSync(new URL("install.md", import.meta.url), "utf8");
-  const [ours] = /^- \*\*A server:.*$/m.exec(told);
+  const [ours] = /^- \*\*A server:.*$/m.exec(guide);
   for (const [, text] of ours.matchAll(/`([^`]+)`/g)) console.log(`${text}\n${type(text)}`);
   NodeAssert.ok(await free(new URL(origin).port), "somebody still listens on the port");
   const left = () => run("pgrep", "-fa", `${FELTI.folder}/runtime|try/agent.mjs`).said;
