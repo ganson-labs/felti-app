@@ -1,0 +1,8 @@
+version: 0.2.0
+files:
+  - url: https://github.com/ganson-labs/felti-app/releases/download/v0.2.0/Felti-0.2.0-x64.exe
+    sha512: DfMMemYtgb9Mqxno8Q4c/rQz8pk1SBs/7eHpyMUvdqeegwVzpdJ3uYItVb87HH/Y2KCZAd+Q2lNgSvFpnwBBYQ==
+    size: 259567134
+path: https://github.com/ganson-labs/felti-app/releases/download/v0.2.0/Felti-0.2.0-x64.exe
+sha512: DfMMemYtgb9Mqxno8Q4c/rQz8pk1SBs/7eHpyMUvdqeegwVzpdJ3uYItVb87HH/Y2KCZAd+Q2lNgSvFpnwBBYQ==
+releaseDate: '2026-12-27T13:29:51.026Z'
