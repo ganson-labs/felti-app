@@ -183,9 +183,9 @@ await trial(async () => {
   NodeAssert.ok(named, "the refusal names no command");
   // The release that is tried now still names it for a terminal that has felti on its path.
   type(named.replace(/env "PATH=.PATH" felti/, "~/.local/bin/felti"));
-  const page = await look();
-  NodeAssert.equal(page.refused, false, page.words);
-  const { title, screenshotPath } = JSON.parse(page.words);
+  const seen = await look();
+  NodeAssert.equal(seen.refused, false, seen.words);
+  const { title, screenshotPath } = seen.page;
   NodeAssert.equal(title, "Seen by the agent");
   keep(screenshotPath, "page-the-agent-saw.png");
   // The same as install.md says it, for whoever comes to it first. It finds the home by itself.

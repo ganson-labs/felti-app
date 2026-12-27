@@ -50,7 +50,11 @@ async function call(sessionId, name, args) {
   await post(undefined, "notifications/initialized");
   const { result, error } = await post(2, "tools/call", { name, arguments: args });
   const words = result?.content?.map((item) => item.text ?? "").join("\n");
-  return { refused: Boolean(error ?? result.isError), words: error?.message ?? words };
+  return {
+    refused: Boolean(error ?? result.isError),
+    words: error?.message ?? words,
+    page: result?.structuredContent,
+  };
 }
 async function browse(sessionId, url) {
   const look = async () => {
