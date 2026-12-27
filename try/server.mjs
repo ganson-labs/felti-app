@@ -160,8 +160,6 @@ await trial(async () => {
   step(
     "The agent's browser: it names the command that lets it start here, and then it opens a page",
   );
-  // A bare server has none of the browser's libraries. The Chrome that is open has loaded them already.
-  type("sudo apt-get remove --yes libnss3");
   NodeFS.writeFileSync(
     NodePath.join(site, "page.html"),
     "<title>Seen by the agent</title><body style='background:#1d6b45;color:white;font:60px sans-serif'>Seen by the agent",
@@ -177,8 +175,9 @@ await trial(async () => {
     return JSON.parse(all().at(-1));
   };
   const refusal = await look();
-  NodeAssert.ok(refusal.refused, "the browser started on a server that was not made ready");
   console.log(refusal.words);
+  NodeAssert.ok(refusal.refused, "the browser started on a server that was not made ready");
+  NodeAssert.match(refusal.words, /blocks the sandbox/);
   const [, named] = /`(sudo [^`]+)`/.exec(refusal.words) ?? [];
   NodeAssert.ok(named, "the refusal names no command");
   // The release that is tried now still names it for a terminal that has felti on its path.
@@ -188,9 +187,12 @@ await trial(async () => {
   const { title, screenshotPath } = seen.page;
   NodeAssert.equal(title, "Seen by the agent");
   keep(screenshotPath, "page-the-agent-saw.png");
-  // The same as install.md says it, for whoever comes to it first. It finds the home by itself.
+  // A bare server has none of the browser's libraries either. The command as install.md gives it
+  // sees what the browser lacks only if it finds the home by itself.
+  type("sudo apt-get remove --yes libnss3");
   const [, early] = /`(sudo [^`]+ browser setup)`/.exec(guide);
   NodeAssert.match(type(early), /This host is ready/);
+  type("dpkg --status libnss3 | grep -q 'ok installed'");
   NodeAssert.equal(type("find ~/.felti -user root"), "", "it left files the person cannot change");
 
   step("Felti is removed the way install.md says: the port is free, the houses are in place");
