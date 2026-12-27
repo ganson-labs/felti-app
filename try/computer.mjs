@@ -38,7 +38,7 @@ const server = NodeHttp.createServer((request, response) => {
   NodeFS.createReadStream(file).pipe(response);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = `http://127.0.0.1:${server.address().port}`;
+export const address = `http://127.0.0.1:${server.address().port}`;
 // `open` on a Mac starts a program without the terminal's variables.
 if (mac) NodeChildProcess.spawnSync("launchctl", ["setenv", "FELTI_RELEASE_URL", address]);
 

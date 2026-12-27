@@ -15,6 +15,7 @@ import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import {
+  address,
   answers,
   asked,
   FELTI,
@@ -24,6 +25,7 @@ import {
   onlyPublished,
   publish,
   received,
+  site,
   sleep,
   state,
   step,
@@ -149,6 +151,41 @@ await trial(async () => {
   await until("an answer after the restart", () => conversation.says("Still here"));
   NodeAssert.equal(session("Still here"), session("Kept by Felti"), "the agent began anew");
   await conversation.picture("after-the-restart");
+
+  step(
+    "The agent's browser: it names the command that lets it start here, and then it opens a page",
+  );
+  // A bare server has none of the browser's libraries. The Chrome that is open has them already.
+  type("sudo dpkg --remove --force-depends libnss3");
+  NodeFS.writeFileSync(
+    NodePath.join(site, "page.html"),
+    "<title>A page</title><body style='background:#1d6b45;color:white;font:60px sans-serif'>Seen by the agent",
+  );
+  let looks = 0;
+  const look = async () => {
+    await conversation.begin(`do: browse ${address}/page.html`);
+    looks += 1;
+    const file = `${received}.browsed`;
+    const all = () =>
+      NodeFS.existsSync(file) ? NodeFS.readFileSync(file, "utf8").trim().split("\n") : [];
+    await until("the agent to look", () => all().length === looks, 240);
+    return JSON.parse(all().at(-1));
+  };
+  const refusal = await look();
+  console.log(refusal.words.slice(0, 1500));
+  await conversation.picture("browser-refused");
+  const [, named] = /`(sudo [^`]+)`/.exec(refusal.words) ?? [];
+  console.log("NAMED", named);
+  for (const how of [named, `bash -lc '${named}'`, "sudo ~/.local/bin/felti browser setup"])
+    try {
+      console.log("OK", how, type(how));
+    } catch (error) {
+      console.log("FAILED", how, error.message.slice(0, 1500));
+    }
+  console.log("ROOT", type(`find ~/.felti -user root`));
+  const page = await look();
+  console.log(page.refused, page.words.slice(0, 1500));
+  await conversation.picture("browser");
 
   step("Felti is removed the way install.md says: the port is free, the houses are in place");
   const kept = houses();
