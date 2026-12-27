@@ -44,6 +44,8 @@ Quit Felti first. Agents and conversations stay in `~/.felti` until the person d
 
 - **Windows:** Settings, Apps, Felti, Uninstall.
 - **Mac:** move `Felti.app` from Applications to the Trash, then `rm ~/.local/bin/felti`.
-- **Linux:** `rm -r ~/.felti/app ~/.local/share/app.felti.Felti ~/.local/share/applications/app.felti.Felti.desktop ~/.config/autostart/app.felti.Felti.desktop ~/.local/bin/felti`
+- **Linux:** `rm -r ~/.felti/app ~/.local/share/app.felti.Felti ~/.local/share/applications/app.felti.Felti.desktop ~/.config/autostart/app.felti.Felti.desktop ~/.local/share/icons/app.felti.Felti.desktop.png ~/.local/share/icons/hicolor/256x256/apps/app.felti.*.png ~/.local/bin/felti`
+
+To permanently erase the agents and conversations after uninstalling, use `Remove-Item -LiteralPath "$HOME\.felti" -Recurse -Force` in PowerShell 7 on Windows or `rm -r ~/.felti` on Mac and Linux. These remove links inside the folder without following them into `~/.codex`.
 
 There is no Felti yet for a Mac with an Intel processor, for Windows on ARM or for a computer without a screen.

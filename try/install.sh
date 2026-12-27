@@ -242,6 +242,9 @@ main() {
     "Felti не закрывается. Закрой её и запусти эту строку ещё раз."
   if [ -e "$app" ]; then
     mv "$app" "$work/old" || back "Could not replace $app." "Не удалось заменить $app."
+  # Taken away with its start at login and put back: it opens with the system again, so that feltis
+  # keep what they promised for a certain time. This mark says that it was arranged once already.
+  else rm -f "$profile/felti-login-item"
   fi
   mv "$new" "$app" || back "Could not put Felti into $folder." "Не удалось положить Felti в $folder."
 

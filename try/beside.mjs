@@ -327,7 +327,8 @@ await trial(async () => {
     untouched(T3, before);
     const { links: link, ...left } = records(FELTI);
     console.log("Left of Felti:", link, left);
-    // Only Windows keeps the link, which then leads nowhere, and a Mac its line in the login items.
+    if (windows) NodeAssert.equal(link, "", "felti:// still opens the removed program");
+    // A Mac keeps its line in the login items.
     if (!mac) NodeAssert.equal(Object.values(left).flat().join(""), "");
     await opened(T3, theirVersion);
     await theirTalk.kept();
