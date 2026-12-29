@@ -11,6 +11,7 @@ import * as NodePath from "node:path";
 import {
   answers,
   asked,
+  changes,
   FELTI,
   home,
   line,
@@ -25,6 +26,7 @@ import {
   told,
   trial,
   until,
+  userdata,
   windows,
 } from "./computer.mjs";
 
@@ -107,6 +109,7 @@ await trial(async () => {
   await conversation.begin("do: run 600");
   await until("the agent to start", told("do: run 600"));
   publish(files, next);
+  const untouched = changes();
   const said = await line();
   NodeAssert.match(said, new RegExp(`${version} is here already. Putting ${next} in its place`));
   const goOn = "Continue where you left off";
@@ -131,6 +134,23 @@ await trial(async () => {
   await line({ says: /It stays, and it is open/ });
   NodeAssert.equal(downloads(), given, "something was downloaded");
   await still(next);
+
+  if (changes() > untouched) {
+    step(`${version} cannot read what ${next} has written: the copy from before leads back`);
+    // Windows has no earlier Felti to put back: Setup has already replaced it.
+    if (!windows) {
+      await line({ which: version, refuses: /did not open. The earlier Felti is back/ });
+      await still(next);
+    }
+    await quit();
+    const kept = NodePath.join(userdata(), "runtime", "db-backup", "before-last-update");
+    const database = NodePath.join(userdata(), "statev2.sqlite");
+    for (const end of ["", "-wal", "-shm"]) {
+      NodeFS.rmSync(database + end, { force: true });
+      const copy = NodePath.join(kept, `database${end}`);
+      if (NodeFS.existsSync(copy)) NodeFS.copyFileSync(copy, database + end);
+    }
+  }
 
   step(`${version} is asked for by its number: it takes the place of ${next}`);
   await line({ which: version });
