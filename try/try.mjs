@@ -4,7 +4,7 @@
  * presses Update. The agent is agent.mjs, which costs nothing. It works in the account it runs in, so
  * it is for a machine nobody lives on, such as one of GitHub's.
  *
- *   node try.mjs <folder with a folder per version> 0.2.0 [0.2.1]
+ *   node try.mjs <folder with a folder per version> 0.2.0 [0.2.2]
  */
 import * as NodeAssert from "node:assert/strict";
 import * as NodeFS from "node:fs";
@@ -14,6 +14,7 @@ import {
   bringAgent,
   changes,
   FELTI,
+  letIn,
   line,
   mac,
   onlyPublished,
@@ -132,6 +133,15 @@ await trial(async () => {
     await photograph("answered-after-the-update", 1);
     const alarm = await after.ask("/Cancelled because/.test(document.body.textContent)");
     NodeAssert.equal(alarm, false, "an alarm about work that went on");
+
+    step("The agent's page opens from the installed Felti in the browser of this computer");
+    const devices = letIn();
+    await after.click("[data-felti-workshop]");
+    await after.click("[data-felti-open-miniapp]");
+    await until("a browser to be let in", () => letIn() > devices);
+    // The picture shows whether it is the agent's page that the browser came to.
+    await photograph("the-agents-page-in-a-browser");
+    NodeAssert.equal(letIn(), devices + 1, "one look let in more than one browser");
 
     step(`The line for ${version} while ${next} is open`);
     await line({ which: version });

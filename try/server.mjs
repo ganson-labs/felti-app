@@ -4,9 +4,10 @@
  * opens a page once the command it names has been run. Felti goes away the way install.md says,
  * leaving the agent for a Felti that comes back.
  *
- *   node server.mjs <folder with a folder per version> 0.2.0 [0.2.1]
+ *   node server.mjs <folder with a folder per version> 0.2.0 [0.2.2]
  *
- * It takes the last version, the one that is about to come out: 0.2.0 had no file for a server.
+ * It takes the last version, the one that is about to come out. If the one before it has a file for a
+ * server too, the line then brings that one up to the last while its agent works. 0.2.0 had none.
  */
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
@@ -19,6 +20,7 @@ import {
   address,
   answers,
   asked,
+  changes,
   FELTI,
   home,
   keep,
@@ -31,11 +33,13 @@ import {
   sleep,
   state,
   step,
+  told,
   trial,
   until,
+  userdata,
 } from "./computer.mjs";
 
-const [files] = process.argv.slice(2);
+const [files, earlier] = process.argv.slice(2);
 const version = process.argv.at(-1);
 const { username } = NodeOS.userInfo();
 const run = (program, ...args) => {
@@ -91,6 +95,18 @@ function session(text) {
   NodeAssert.ok(row, `the agent never heard: ${text}`);
   return row.split(" ")[0];
 }
+/** Gives the service the free agent, which it takes when it starts, and meets somebody in a browser. */
+async function acquaint(which) {
+  const { pid } = state();
+  const settings = ["", "FELTI_DEFAULT_PROVIDER=recorder", "FELTI_DEFAULT_MODEL=recorder", ""];
+  NodeFS.appendFileSync(NodePath.join(FELTI.folder, "service.env"), settings.join("\n"));
+  type("~/.local/bin/felti service restart");
+  await until("the service to be another one", () => state() && state().pid !== pid);
+  await answers(which);
+  return meet(link());
+}
+/** What Felti and its agent have left running. */
+const left = () => run("pgrep", "-fa", `${FELTI.folder}/runtime|try/agent.mjs`).said;
 /** The service is only for this computer until the person opens it with `felti up`. */
 function closedToOthers() {
   const { said } = run("ss", "-Hltn", `sport = :${new URL(state().origin).port}`);
@@ -128,12 +144,7 @@ await trial(async () => {
   console.log(type("~/.local/bin/felti service status"));
 
   step("It restarts with an agent, who is met from a browser");
-  const settings = ["", "FELTI_DEFAULT_PROVIDER=recorder", "FELTI_DEFAULT_MODEL=recorder", ""];
-  NodeFS.appendFileSync(NodePath.join(FELTI.folder, "service.env"), settings.join("\n"));
-  type("~/.local/bin/felti service restart");
-  await until("the service to be another one", () => state() && state().pid !== first.pid);
-  await answers(version);
-  const conversation = await meet(link());
+  const conversation = await acquaint(version);
   await conversation.picture("met");
 
   step("The line runs again: the service goes on, and nothing is downloaded");
@@ -200,7 +211,6 @@ await trial(async () => {
   const [ours] = /^- \*\*A server:.*$/m.exec(guide);
   for (const [, text] of ours.matchAll(/`([^`]+)`/g)) console.log(`${text}\n${type(text)}`);
   NodeAssert.ok(await free(new URL(origin).port), "somebody still listens on the port");
-  const left = () => run("pgrep", "-fa", `${FELTI.folder}/runtime|try/agent.mjs`).said;
   await until("the server and the agent to end", () => !left(), 30);
   NodeAssert.equal(
     run("find", NodePath.join(home, ".config/systemd"), "-iname", "*felti*").said,
@@ -218,4 +228,52 @@ await trial(async () => {
   await until("an answer after the removal", () => conversation.says("Back again"));
   NodeAssert.equal(session("Back again"), session("Kept by Felti"), "the agent began anew");
   await conversation.picture("back");
+
+  const drafts = NodeFS.readdirSync(NodePath.join(files, earlier));
+  if (earlier === version || !drafts.some((name) => /^felti-.+\.tar\.gz$/.test(name))) {
+    console.log("\nThere is no earlier Felti for a server, so nothing is updated.");
+    return;
+  }
+  step(
+    `A server that has ${earlier}, with an agent at work: the line puts ${version} in its place`,
+  );
+  await conversation.close();
+  type("~/.local/bin/felti service uninstall");
+  await until("the server and the agent to end", () => !left(), 30);
+  type("rm -r ~/.felti");
+  publish(files, earlier);
+  await install();
+  await answers(earlier);
+  const older = await acquaint(earlier);
+  await older.begin("do: say Before the update");
+  await until("an answer before the update", () => older.says("Before the update"));
+  await older.begin("do: run 600");
+  await until("the agent to start", told("do: run 600"));
+  const [shape, house] = [changes(), Object.keys(houses())];
+  publish(files, version);
+  await install();
+  await answers(version);
+  closedToOthers();
+  const goOn = "Continue where you left off";
+  await until("the agent to go on", told(goOn));
+  await older.reload();
+  await older.kept();
+  await older.begin("do: say After the update");
+  await until("an answer after the update", () => older.says("After the update"));
+  NodeAssert.equal(session("After the update"), session("Before the update"), "it began anew");
+  // The agent is told once to go on, and nobody gives it the same task again.
+  const heard = NodeFS.readFileSync(received, "utf8");
+  for (const words of [goOn, "do: run 600"])
+    NodeAssert.equal(heard.split(words).length - 1, 1, `the agent heard: ${words}`);
+  await older.picture("after-the-update");
+  const now = houses();
+  NodeAssert.deepEqual(
+    house.filter((file) => !(file in now)),
+    [],
+    "files of the houses are gone",
+  );
+  console.log(`The database: ${shape} changes before, ${changes()} now`);
+  // Two builds of the same sources change nothing, and then there is nothing to go back to.
+  const copy = NodePath.join(userdata(), "runtime/db-backup/before-last-update/database");
+  if (changes() > shape) NodeAssert.ok(NodeFS.existsSync(copy), "no copy of the database");
 });

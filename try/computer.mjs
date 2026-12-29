@@ -171,6 +171,16 @@ export function changes() {
     db.close();
   }
 }
+/** How many windows, browsers and phones were let in so far. */
+export function letIn() {
+  const path = NodePath.join(userdata(), "statev2.sqlite");
+  const db = new NodeSqlite.DatabaseSync(path, { readOnly: true });
+  try {
+    return db.prepare("SELECT COUNT(*) AS devices FROM auth_sessions").get().devices;
+  } finally {
+    db.close();
+  }
+}
 export async function until(what, look, seconds = 120) {
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(500)) {
     const found = await look();
@@ -337,6 +347,16 @@ export async function openWindow(link) {
         return true;
       })()`),
     );
+  /** For a button whose words are not its own alone. */
+  const click = (selector) =>
+    until(`the button ${selector}`, () =>
+      ask(`(() => {
+        const button = document.querySelector('${selector}');
+        if (!button || button.disabled) return false;
+        button.click();
+        return true;
+      })()`),
+    );
   /** Whether the text stands alone, as an answer does and the message that asked for it does not. */
   const says = (text) =>
     ask(`[...document.querySelectorAll("p")].some((it) => it.textContent.trim() === "${text}")`);
@@ -365,10 +385,17 @@ export async function openWindow(link) {
   shown = {
     ask,
     press,
+    click,
     says,
     tell,
     picture,
     reload: () => send("Page.reload", {}),
+    /** For a browser. Felti itself is closed with `quit`. */
+    async close() {
+      child.kill();
+      const open = () => fetch("http://127.0.0.1:9333/json/version").catch(() => undefined);
+      await until("the browser to close", async () => !(await open()));
+    },
   };
   return shown;
 }
@@ -384,6 +411,7 @@ export async function meet(link) {
     says: (text) => window.says(text),
     picture: (name) => window.picture(name),
     reload: () => window.reload(),
+    close: () => window.close(),
     kept: () => until("the conversation in Felti", () => window.says("Kept by Felti"), 60),
     /** The line opens Felti as it is. For a look into its window it has to be opened once more. */
     async reopen() {

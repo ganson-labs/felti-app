@@ -2,7 +2,7 @@
  * Runs the line where Felti already is: closed, damaged, older and at work, newer. After each there is
  * one Felti, its conversation is there, and one sentence has said what happened.
  *
- *   node over.mjs <folder with a folder per version> 0.2.0 0.2.1
+ *   node over.mjs <folder with a folder per version> 0.2.0 0.2.2
  */
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";

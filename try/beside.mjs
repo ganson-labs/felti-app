@@ -3,7 +3,7 @@
  * folder, port, links, command and place in the system, and whichever is removed takes nothing of the
  * other's with it.
  *
- *   node beside.mjs <folder with a folder per version> <T3 Code's own file> t3|felti 0.2.0 0.2.1
+ *   node beside.mjs <folder with a folder per version> <T3 Code's own file> t3|felti 0.2.0 0.2.2
  */
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
