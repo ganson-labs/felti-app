@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cedra · Orange lemonade</title>
+<link rel="stylesheet" href="/site.css">
+<style>
+#hands {background:#d12d12;color:#fff3ce}
+#hands main {position:relative; overflow:hidden; height:100dvh; min-height:54vw; max-height:85vw; background:radial-gradient(ellipse at 58% 9%,#f95627,#e93914 60%,#ca2610)}
+#hands header,#hands footer {position:absolute;left:6%;display:flex;gap:3vw;align-items:center;z-index:1;font-size:3vw;font-weight:550;letter-spacing:-.025em}
+#hands header {top:10%;gap:1vw}
+#hands header b {font-size:5vw;line-height:1}
+#hands footer {bottom:10%}
+#hands footer a {border-radius:10vw;background:#fff3ce;color:#9e1f13;padding:1.8vw 3.8vw}
+#hands h1 {position:absolute;top:45%;transform:translateY(-50%);left:4.6%;font-weight:780;letter-spacing:-.03em;font-size:18.6vw;line-height:1}
+#hands img {position:absolute;right:4%;top:50%;width:33%;transform:translateY(-50%) rotate(14deg);filter:drop-shadow(2vw 2.5vw 1.8vw #7511049c);transition:transform .7s var(--soft)}
+#hands main:hover img {transform:translateY(-51%) rotate(6deg)}
+#hands section {background:#fff3ce;color:#b62315;padding:7vw 6%;min-height:100dvh;scroll-margin-top:-90px}
+#hands h2 {font-size:8.5vw;letter-spacing:-.055em;line-height:.98;margin-bottom:4vw;font-weight:700}
+#hands p,#hands label {font-size:clamp(18px,3.3vw,54px);line-height:1.25;letter-spacing:-.03em;max-width:25em;display:block}
+#hands label {margin-top:5vw;display:flex;justify-content:space-between}
+#hands input {display:block;margin:1vw 0 2vw;width:100%;height:44px;accent-color:#ca2610;cursor:pointer}
+#hands output {display:block;font-size:clamp(24px,5vw,90px);font-weight:650;letter-spacing:-.05em;line-height:1.1}
+#hands section a {display:inline-block;font-size:clamp(16px,2.5vw,38px);padding:1.5em 0 0;text-decoration:underline;text-underline-offset:.22em}
+#hands :focus-visible {outline-color:currentColor}
+@media(max-aspect-ratio:1/1){
+ #hands main {max-height:147vw;min-height:107vw}
+ #hands header,#hands footer {font-size:4.6vw}
+ #hands header {top:6%}
+ #hands header b {font-size:7vw}
+ #hands h1 {font-size:28vw;top:25%}
+ #hands img {width:min(49vw,38dvh);top:69%;right:6%;transform:translateY(-50%) rotate(11deg)}
+ #hands footer {bottom:13%;display:block}
+ #hands footer a {display:inline-block;margin-bottom:4vw;padding:3vw 5vw}
+ #hands footer span {display:block;max-width:29vw}
+ #hands section {padding-top:12vw}
+ #hands h2 {font-size:12vw;margin-bottom:8vw}
+ #hands label {margin-top:12vw}
+}
+</style>
+<body id="hands">
+<main id="top">
+<header><b>✳</b> Sicilian orange</header>
+<h1>Cedra</h1>
+<img src="/parts/hands/en/can.webp" alt="A can of Cedra orange lemonade">
+<footer><a href="#bars">For bars ↓</a><span>Lemonade　330&nbsp;ml</span></footer>
+</main>
+<section id="bars">
+<h2>How much for<br>the evening?</h2>
+<p>A case holds 24 cans of 330 ml. We count two per guest and round up to a full case.</p>
+<label for="guests">Guests <b>120</b></label>
+<input id="guests" type="range" min="10" max="1000" step="5" value="120">
+<output for="guests">Cases: 10 · Cans: 240</output>
+<a href="#top">Back to top ↑</a>
+</section>
+<script>
+const guests=document.querySelector("input");
+guests.oninput=()=>{
+ const boxes=Math.ceil(guests.value/12);
+ document.querySelector("label b").textContent=guests.value;
+ document.querySelector("output").textContent="Cases: "+boxes+" · Cans: "+boxes*24;
+};
+</script>
+</body></html>
