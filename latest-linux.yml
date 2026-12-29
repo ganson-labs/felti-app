@@ -1,9 +1,9 @@
-version: 0.2.2
+version: 0.2.3
 files:
-  - url: https://github.com/ganson-labs/felti-app/releases/download/v0.2.2/Felti-x86_64.AppImage
-    sha512: bMqMUWa5MxsIcs2qLCmxI5l+TYIh6rpE4N0l9V2tHoIBu2bCa8Eip3Bbo8zvErxsnNf/GD6E6FrC6e4X9QO+6w==
-    size: 286455915
-    blockMapSize: 298607
-path: https://github.com/ganson-labs/felti-app/releases/download/v0.2.2/Felti-x86_64.AppImage
-sha512: bMqMUWa5MxsIcs2qLCmxI5l+TYIh6rpE4N0l9V2tHoIBu2bCa8Eip3Bbo8zvErxsnNf/GD6E6FrC6e4X9QO+6w==
-releaseDate: '2026-12-29T01:30:31.942Z'
+  - url: https://github.com/ganson-labs/felti-app/releases/download/v0.2.3/Felti-x86_64.AppImage
+    sha512: ClCfTQ3/hW40mS/vuHbBFrjF/k1ySVxqOe8jxnbOi3hw2UkUbTPfn160y7N9u+Ei56K/nnGcwc81+L/CQJZGpg==
+    size: 292080879
+    blockMapSize: 303859
+path: https://github.com/ganson-labs/felti-app/releases/download/v0.2.3/Felti-x86_64.AppImage
+sha512: ClCfTQ3/hW40mS/vuHbBFrjF/k1ySVxqOe8jxnbOi3hw2UkUbTPfn160y7N9u+Ei56K/nnGcwc81+L/CQJZGpg==
+releaseDate: '2026-12-29T15:19:24.552Z'
