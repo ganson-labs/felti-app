@@ -171,6 +171,34 @@ export function changes() {
     db.close();
   }
 }
+/** Takes back the database from before the last update: an earlier Felti cannot read a newer one. */
+export function databaseFromBefore() {
+  const kept = NodePath.join(userdata(), "runtime", "db-backup", "before-last-update");
+  const database = NodePath.join(userdata(), "statev2.sqlite");
+  for (const end of ["", "-wal", "-shm"]) {
+    NodeFS.rmSync(database + end, { force: true });
+    const copy = NodePath.join(kept, `database${end}`);
+    if (NodeFS.existsSync(copy)) NodeFS.copyFileSync(copy, database + end);
+  }
+}
+/**
+ * On Linux a new Chrome shows Google's terms before any page, and a trial has no right to accept them.
+ * Without a window it shows none, so that is how this computer opens its links.
+ */
+export function browserWithoutAWindow() {
+  if (mac || windows) return;
+  const folder = NodePath.join(NodeOS.homedir(), ".local/share/applications");
+  const name = "browser-of-the-trial.desktop";
+  const profile = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "browser-"));
+  NodeFS.mkdirSync(folder, { recursive: true });
+  NodeFS.writeFileSync(
+    NodePath.join(folder, name),
+    `[Desktop Entry]\nType=Application\nName=Browser\nExec=google-chrome --headless=new --remote-debugging-port=9444 --user-data-dir=${profile} %u\nMimeType=x-scheme-handler/http;x-scheme-handler/https;\n`,
+  );
+  const links = ["x-scheme-handler/http", "x-scheme-handler/https"];
+  const { status } = NodeChildProcess.spawnSync("xdg-mime", ["default", name, ...links]);
+  NodeAssert.equal(status, 0, "this computer did not take another browser");
+}
 /** How many windows, browsers and phones were let in so far. */
 export function letIn() {
   const path = NodePath.join(userdata(), "statev2.sqlite");

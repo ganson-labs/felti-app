@@ -12,7 +12,9 @@ import * as NodePath from "node:path";
 import {
   answers,
   bringAgent,
+  browserWithoutAWindow,
   changes,
+  databaseFromBefore,
   FELTI,
   letIn,
   line,
@@ -135,6 +137,7 @@ await trial(async () => {
     NodeAssert.equal(alarm, false, "an alarm about work that went on");
 
     step("The agent's page opens from the installed Felti in the browser of this computer");
+    browserWithoutAWindow();
     const devices = letIn();
     await after.click("[data-felti-workshop]");
     await after.click("[data-felti-open-miniapp]");
@@ -143,7 +146,12 @@ await trial(async () => {
     await photograph("the-agents-page-in-a-browser");
     NodeAssert.equal(letIn(), devices + 1, "one look let in more than one browser");
 
-    step(`The line for ${version} while ${next} is open`);
+    const changed = changes() > before;
+    step(`The line for ${version} while ${next} is ${changed ? "closed" : "open"}`);
+    if (changed) {
+      await quit();
+      databaseFromBefore();
+    }
     await line({ which: version });
     await answers(version);
     publish(files, version);

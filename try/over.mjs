@@ -12,6 +12,7 @@ import {
   answers,
   asked,
   changes,
+  databaseFromBefore,
   FELTI,
   home,
   line,
@@ -26,7 +27,6 @@ import {
   told,
   trial,
   until,
-  userdata,
   windows,
 } from "./computer.mjs";
 
@@ -143,13 +143,7 @@ await trial(async () => {
       await still(next);
     }
     await quit();
-    const kept = NodePath.join(userdata(), "runtime", "db-backup", "before-last-update");
-    const database = NodePath.join(userdata(), "statev2.sqlite");
-    for (const end of ["", "-wal", "-shm"]) {
-      NodeFS.rmSync(database + end, { force: true });
-      const copy = NodePath.join(kept, `database${end}`);
-      if (NodeFS.existsSync(copy)) NodeFS.copyFileSync(copy, database + end);
-    }
+    databaseFromBefore();
   }
 
   step(`${version} is asked for by its number: it takes the place of ${next}`);

@@ -14,6 +14,7 @@ on:
       systems:
         description: Where to try it
         type: choice
+        default: '["ubuntu-24.04", "windows-2025", "macos-15"]'
         options:
           - '["ubuntu-24.04", "windows-2025", "macos-15"]'
           - '["ubuntu-24.04"]'

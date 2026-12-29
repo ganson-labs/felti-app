@@ -199,7 +199,8 @@ await trial(async () => {
   keep(screenshotPath, "page-the-agent-saw.png");
   // A bare server has none of the browser's libraries either. The command as install.md gives it
   // sees what the browser lacks only if it finds the home by itself.
-  type("sudo apt-get remove --yes libnss3");
+  // Only the library: apt would take this machine's Chrome with it, and the next stories need that.
+  type("sudo dpkg --remove --force-depends libnss3");
   const [, early] = /`(sudo [^`]+ browser setup)`/.exec(guide);
   NodeAssert.match(type(early), /This host is ready/);
   type("dpkg --status libnss3 | grep -q 'ok installed'");
