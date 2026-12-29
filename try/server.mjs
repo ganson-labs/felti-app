@@ -199,11 +199,14 @@ await trial(async () => {
   keep(screenshotPath, "page-the-agent-saw.png");
   // A bare server has none of the browser's libraries either. The command as install.md gives it
   // sees what the browser lacks only if it finds the home by itself.
-  // Only the library: apt would take this machine's Chrome with it, and the next stories need that.
-  type("sudo dpkg --remove --force-depends libnss3");
+  // apt takes this machine's Chrome along, which the next story still needs.
+  type("sudo cp -a /opt/google/chrome /opt/chrome-kept");
+  type("sudo apt-get remove --yes libnss3");
   const [, early] = /`(sudo [^`]+ browser setup)`/.exec(guide);
   NodeAssert.match(type(early), /This host is ready/);
   type("dpkg --status libnss3 | grep -q 'ok installed'");
+  type("sudo rm -rf /opt/google/chrome && sudo mv /opt/chrome-kept /opt/google/chrome");
+  type("sudo ln -sf /opt/google/chrome/google-chrome /usr/bin/google-chrome");
   NodeAssert.equal(type("find ~/.felti -user root"), "", "it left files the person cannot change");
 
   step("Felti is removed the way install.md says: the port is free, the houses are in place");

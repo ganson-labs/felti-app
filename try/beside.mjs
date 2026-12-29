@@ -107,7 +107,11 @@ async function remove(app) {
        $it.QuietUninstallString; cmd /c $it.QuietUninstallString`,
     );
     console.log(said);
-    await until(`${app.name} to be gone`, () => !NodeFS.existsSync(app.program));
+    // The uninstaller goes on after its command has returned, and leaves the list of programs last.
+    await until(
+      `${app.name} to be gone`,
+      () => !NodeFS.existsSync(app.program) && !records(app).programs,
+    );
   } else NodeFS.rmSync(mac ? bundle(app) : app.program, { recursive: true });
   if (app !== FELTI || windows) return;
   // The rest is what install.md tells an agent to run.
