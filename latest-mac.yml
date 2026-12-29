@@ -1,8 +1,8 @@
-version: 0.2.0
+version: 0.2.2
 files:
-  - url: https://github.com/ganson-labs/felti-app/releases/download/v0.2.0/Felti-0.2.0-arm64.zip
-    sha512: AjmHF8AS08lUNcqzDTQASuqlSgs6rechHqqiXGm/MeQIWHSc4CGrwKFxR0dFxVzAdPlNNU5znllOiNrFooXGrQ==
-    size: 258912887
-path: https://github.com/ganson-labs/felti-app/releases/download/v0.2.0/Felti-0.2.0-arm64.zip
-sha512: AjmHF8AS08lUNcqzDTQASuqlSgs6rechHqqiXGm/MeQIWHSc4CGrwKFxR0dFxVzAdPlNNU5znllOiNrFooXGrQ==
-releaseDate: '2026-12-27T05:50:39.179Z'
+  - url: https://github.com/ganson-labs/felti-app/releases/download/v0.2.2/Felti-0.2.2-arm64.zip
+    sha512: jf72bWDBDl2XJwabK89oqucW5CfyeySNZnBEVMFQ1i/h3O4sNtIMgKiwDqW6Ma1kBczfv5SsSHQPS9oYnZCohg==
+    size: 260086386
+path: https://github.com/ganson-labs/felti-app/releases/download/v0.2.2/Felti-0.2.2-arm64.zip
+sha512: jf72bWDBDl2XJwabK89oqucW5CfyeySNZnBEVMFQ1i/h3O4sNtIMgKiwDqW6Ma1kBczfv5SsSHQPS9oYnZCohg==
+releaseDate: '2026-12-29T01:28:03.250Z'

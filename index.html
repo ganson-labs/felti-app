@@ -1,15 +1,471 @@
 <!doctype html>
-<html lang="ru">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Felti</title>
-<style>
-  body{margin:0;min-height:100vh;display:grid;place-content:center;gap:.6rem;text-align:center;background:#0f1a15;color:#eef2ea;font:1.05rem/1.5 system-ui,sans-serif}
-  h1{margin:0;font-size:2.6rem;font-weight:600;letter-spacing:-.02em}
-  p{margin:0;opacity:.75}
-</style>
-<h1>Felti</h1>
-<p>Установка появится здесь.</p>
-<p lang="en">The installer will be here soon.</p>
+<!-- Colours, type and the figure are Felti's own: the themes Paper and Pine, Onest, and Tosya. -->
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Felti</title>
+  <meta
+    name="description"
+    content="Your own AI agents, on your own computer. Свои ИИ-агенты на своём компьютере."
+  />
+  <meta name="theme-color" content="#f4f2ea" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c1d17" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="icon.png" />
+  <script>
+    // Before the first frame. Without scripts the page shows both languages and all systems.
+    const root = document.documentElement;
+    const agent = navigator.userAgent;
+    root.lang = navigator.language.toLowerCase().startsWith("ru") ? "ru" : "en";
+    root.dataset.system = /Windows/.test(agent)
+      ? "windows"
+      : /Linux|X11/.test(agent) && !/Android/.test(agent)
+        ? "linux"
+        : "mac";
+  </script>
+  <style>
+    @font-face {
+      font-family: Onest;
+      src: url(fonts/onest-latin.woff2) format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Onest;
+      src: url(fonts/onest-cyrillic.woff2) format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+    }
+    :root {
+      color-scheme: light dark;
+      --canvas: #f4f2ea;
+      --text: #12261f;
+      --surface: #fff;
+      --face: #e2e5d3;
+      --focus: #3f7a16;
+      --accent: #d8f34e;
+      --on-accent: #12261f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0c1d17;
+        --text: #eef2ea;
+        --surface: #152a22;
+        --face: #1c352b;
+        --focus: #d8f34e;
+        --on-accent: #10201a;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 728px;
+      min-height: 100vh;
+      padding: 28px 24px 56px;
+      background: var(--canvas);
+      color: var(--text);
+      font:
+        400 16.5px/1.5 Onest,
+        system-ui,
+        sans-serif;
+      --soft: color-mix(in srgb, var(--text) 73%, var(--canvas));
+      --line: color-mix(in srgb, var(--text) 13%, var(--canvas));
+    }
+    :root[data-system] [data-of]:not([data-chosen]),
+    :root[data-system][lang="ru"] .en,
+    :root[data-system][lang="en"] .ru,
+    :root:not([data-system]) button,
+    :root:not([data-system]) [data-of]:not([data-of="mac"]) .tosya {
+      display: none !important;
+    }
+    :root:not([data-system]) :is(h1, h2) span {
+      display: block;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .name {
+      font-size: 25px;
+      font-weight: 640;
+      letter-spacing: -0.05em;
+    }
+    .name i {
+      color: var(--focus);
+      font-style: normal;
+    }
+    h1 {
+      margin: clamp(48px, 11vh, 108px) 0 0;
+      max-width: 12em;
+      font-size: clamp(38px, 8.4vw, 60px);
+      font-weight: 400;
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+    .lead {
+      margin: 20px 0 0;
+      max-width: 31em;
+      color: var(--soft);
+      font-size: 19px;
+    }
+    button {
+      min-height: 40px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 13px;
+      background: var(--face);
+      color: inherit;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .main {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+    .systems {
+      display: flex;
+      gap: 4px;
+      margin-top: 84px;
+    }
+    .systems button {
+      background: none;
+      color: var(--soft);
+    }
+    .systems button[aria-pressed="true"] {
+      background: var(--face);
+      color: var(--text);
+    }
+    .sheet {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding: 12px 12px 12px 20px;
+      border-radius: 19px;
+      background: var(--surface);
+      box-shadow: 0 6px 28px color-mix(in srgb, #000 7%, transparent);
+    }
+    .sheet > :first-child {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .sheet button {
+      flex: none;
+    }
+    p,
+    dd {
+      text-wrap: pretty;
+    }
+    code {
+      font:
+        15px/1.5 ui-monospace,
+        "SF Mono",
+        Consolas,
+        monospace;
+    }
+    .tosya {
+      position: absolute;
+      right: 26px;
+      bottom: calc(100% - 7px);
+      width: 120px;
+      height: 130px;
+      background: url(tosya.webp) 0 0 / 400% 100%;
+      animation: sits 5.2s steps(1) infinite;
+      pointer-events: none;
+    }
+    @keyframes sits {
+      0% {
+        background-position-x: 0;
+      }
+      52% {
+        background-position-x: 33.333%;
+      }
+      60% {
+        background-position-x: 66.667%;
+      }
+      68% {
+        background-position-x: 100%;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tosya {
+        animation: none;
+      }
+    }
+    .small {
+      margin: 14px 0 0;
+      color: var(--soft);
+      font-size: 14.5px;
+    }
+    h2 {
+      margin: 64px 0 0;
+      font-size: 27px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+    dl {
+      margin: 64px 0 0;
+    }
+    dl div {
+      display: grid;
+      grid-template-columns: 11em 1fr;
+      gap: 4px 24px;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+    dt {
+      color: var(--soft);
+    }
+    dd {
+      margin: 0;
+    }
+    a {
+      color: inherit;
+      text-underline-offset: 3px;
+    }
+    @media (max-width: 560px) {
+      body {
+        padding: 20px 18px 40px;
+      }
+      .systems button {
+        padding: 0 10px;
+      }
+      .tosya {
+        right: -6px;
+        bottom: calc(100% - 5px);
+        width: 90px;
+        height: 97.5px;
+      }
+      .sheet {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 18px;
+      }
+      dl div {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <body>
+    <header>
+      <span class="name">felti<i>.</i></span>
+      <button id="language" type="button">
+        <span class="ru" lang="en">English</span><span class="en" lang="ru">По-русски</span>
+      </button>
+    </header>
+
+    <main>
+      <h1>
+        <span class="ru" lang="ru">Свои агенты на своём компьютере</span>
+        <span class="en" lang="en">Your own agents on your own computer</span>
+      </h1>
+      <p class="lead ru" lang="ru">
+        К ним приходишь с делом, как к помощнику. Они помнят, о чём вы договорились, и ведут работу
+        дальше.
+      </p>
+      <p class="lead en" lang="en">
+        You come to them with something to do, as you would to an assistant. They remember what you
+        agreed on and carry the work on.
+      </p>
+
+      <div class="systems" role="group" aria-label="Mac, Windows, Linux">
+        <button type="button" data-system="mac">Mac</button>
+        <button type="button" data-system="windows">Windows</button>
+        <button type="button" data-system="linux">Linux</button>
+      </div>
+
+      <section data-of="mac">
+        <div class="sheet">
+          <code>curl -fsSL https://felti.ganson.io/install.sh | sh</code>
+          <button type="button" class="main" data-copy>
+            <span class="ru" lang="ru">Скопировать</span><span class="en" lang="en">Copy</span>
+          </button>
+          <span class="tosya"></span>
+        </div>
+        <p class="small ru" lang="ru">
+          Открой «Терминал», вставь строку и нажми Enter. Нужен Mac с M1 или новее и macOS 13 или
+          новее. Для Mac с Intel сборки пока нет.
+        </p>
+        <p class="small en" lang="en">
+          Open Terminal, paste the line and press Enter. It takes a Mac with M1 or newer and macOS
+          13 or newer. There is no build for an Intel Mac yet.
+        </p>
+      </section>
+
+      <section data-of="windows">
+        <div class="sheet">
+          <code>irm https://felti.ganson.io/install.ps1 | iex</code>
+          <button type="button" class="main" data-copy>
+            <span class="ru" lang="ru">Скопировать</span><span class="en" lang="en">Copy</span>
+          </button>
+          <span class="tosya"></span>
+        </div>
+        <p class="small ru" lang="ru">
+          Открой PowerShell из меню «Пуск», вставь строку и нажми Enter. Нужна 64-битная Windows 10
+          или 11 на процессоре Intel или AMD. Для ARM сборки пока нет, а в режиме S строка не
+          запустится.
+        </p>
+        <p class="small en" lang="en">
+          Open PowerShell from the Start menu, paste the line and press Enter. It takes 64-bit
+          Windows 10 or 11 on an Intel or AMD processor. There is no build for ARM yet, and Windows
+          in S mode does not run the line.
+        </p>
+      </section>
+
+      <section data-of="linux">
+        <div class="sheet">
+          <code>curl -fsSL https://felti.ganson.io/install.sh | sh</code>
+          <button type="button" class="main" data-copy>
+            <span class="ru" lang="ru">Скопировать</span><span class="en" lang="en">Copy</span>
+          </button>
+          <span class="tosya"></span>
+        </div>
+        <p class="small ru" lang="ru">
+          Вставь строку в терминал и нажми Enter. Нужен 64-битный процессор Intel или AMD. На сервере
+          без экрана Felti встанет службой и подскажет, как подключить к ней твою. Если нет curl: <code>wget -qO- https://felti.ganson.io/install.sh | sh</code>
+        </p>
+        <p class="small en" lang="en">
+          Paste the line into a terminal and press Enter. It takes a 64-bit Intel or AMD processor.
+          On a server without a screen Felti becomes a service and says how to connect yours to it.
+          Without curl: <code>wget -qO- https://felti.ganson.io/install.sh | sh</code>
+        </p>
+      </section>
+
+      <p class="small ru" lang="ru">
+        Скачается около 250 МБ, и окно откроется само. Пароль администратора не нужен. Та же строка
+        обновляет Felti и чинит её. Второй Felti на компьютере не появится.
+      </p>
+      <p class="small en" lang="en">
+        It downloads about 250 MB, and the window opens by itself. No administrator password. The
+        same line updates Felti and repairs it. There is never a second one.
+      </p>
+
+      <h2>
+        <span class="ru" lang="ru">Или попроси своего агента</span>
+        <span class="en" lang="en">Or ask your own agent</span>
+      </h2>
+      <div class="sheet ru" lang="ru">
+        <span
+          >Поставь мне Felti. Прочитай https://felti.ganson.io/install.md и сделай, как там
+          написано.</span
+        >
+        <button type="button" data-copy>Скопировать</button>
+      </div>
+      <div class="sheet en" lang="en">
+        <span
+          >Install Felti for me. Read https://felti.ganson.io/install.md and do what it says.</span
+        >
+        <button type="button" data-copy>Copy</button>
+      </div>
+
+      <dl class="ru" lang="ru">
+        <div>
+          <dt>Чем они думают</dt>
+          <dd>
+            Моделями Claude, ChatGPT или Google. Войти в один из этих аккаунтов Felti попросит сама.
+          </dd>
+        </div>
+        <div>
+          <dt>Где всё лежит</dt>
+          <dd>
+            Разговоры и память агентов хранятся у тебя, в папке <code>.felti</code>. Модель получает
+            то, с чем агент сейчас работает.
+          </dd>
+        </div>
+        <div>
+          <dt>Если Windows не пускает</dt>
+          <dd>
+            Платной подписи у Felti пока нет, и Smart App Control может её остановить. Строка скажет
+            об этом словами и объяснит, что можно сделать.
+          </dd>
+        </div>
+        <div>
+          <dt>Откуда Felti</dt>
+          <dd>
+            Это неофициальный форк <a href="https://github.com/pingdotgg/t3code">T3 Code</a>. Они живут
+            рядом: у каждой программы своя папка и свои разговоры, и открыть можно обе. Общий у них
+            только вход в Claude и ChatGPT.
+          </dd>
+        </div>
+      </dl>
+      <dl class="en" lang="en">
+        <div>
+          <dt>What they run on</dt>
+          <dd>
+            Models of Claude, ChatGPT or Google. Felti itself asks you to sign in to one of these
+            accounts.
+          </dd>
+        </div>
+        <div>
+          <dt>Where it is kept</dt>
+          <dd>
+            Conversations and the agents’ memory stay with you, in the folder <code>.felti</code>.
+            An agent sends the model what it is working with.
+          </dd>
+        </div>
+        <div>
+          <dt>If Windows says no</dt>
+          <dd>
+            Felti has no paid signature yet, and Smart App Control may stop it. The line says so in
+            words and explains what you can do.
+          </dd>
+        </div>
+        <div>
+          <dt>Where Felti comes from</dt>
+          <dd>
+            It is an unofficial fork of <a href="https://github.com/pingdotgg/t3code">T3 Code</a>. The two
+            live side by side: each has its own folder and conversations, and both can be open. They
+            share only the sign-in to Claude and ChatGPT.
+          </dd>
+        </div>
+      </dl>
+    </main>
+
+    <script>
+      const all = (what) => [...document.querySelectorAll(what)];
+      function choose(system) {
+        root.dataset.system = system;
+        for (const button of all(".systems button"))
+          button.setAttribute("aria-pressed", String(button.dataset.system === system));
+        for (const part of all("[data-of]"))
+          part.toggleAttribute("data-chosen", part.dataset.of === system);
+      }
+      choose(root.dataset.system);
+      for (const button of all(".systems button"))
+        button.addEventListener("click", () => choose(button.dataset.system));
+      document.querySelector("#language").addEventListener("click", () => {
+        root.lang = root.lang === "ru" ? "en" : "ru";
+      });
+
+      for (const button of all("[data-copy]")) {
+        const before = button.innerHTML;
+        button.addEventListener("click", async () => {
+          const source = button.parentElement.firstElementChild;
+          const text = source.textContent.trim().replace(/\s+/g, " ");
+          try {
+            await navigator.clipboard.writeText(text);
+            button.textContent = root.lang === "ru" ? "Скопировано" : "Copied";
+          } catch {
+            // The browser keeps the clipboard to itself: the line is selected, ready to be copied.
+            getSelection().selectAllChildren(source);
+            button.textContent = root.lang === "ru" ? "Выделено" : "Selected";
+          }
+          setTimeout(() => (button.innerHTML = before), 2000);
+        });
+      }
+    </script>
+  </body>
 </html>
