@@ -417,6 +417,15 @@ export async function openWindow(link) {
     says,
     tell,
     picture,
+    phone: (narrow) =>
+      narrow
+        ? send("Emulation.setDeviceMetricsOverride", {
+            width: 390,
+            height: 844,
+            deviceScaleFactor: 1,
+            mobile: true,
+          })
+        : send("Emulation.clearDeviceMetricsOverride", {}),
     reload: () => send("Page.reload", {}),
     /** For a browser. Felti itself is closed with `quit`. */
     async close() {
@@ -435,6 +444,9 @@ export async function meet(link) {
   await window.press("/^(Tosya|Тося)$/");
   await window.press("/^(Meet|Познакомиться)$/");
   const conversation = {
+    ask: (expression) => window.ask(expression),
+    click: (selector) => window.click(selector),
+    phone: (narrow) => window.phone(narrow),
     begin: (text) => window.tell(text),
     says: (text) => window.says(text),
     picture: (name) => window.picture(name),

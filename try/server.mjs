@@ -98,7 +98,13 @@ function session(text) {
 /** Gives the service the free agent, which it takes when it starts, and meets somebody in a browser. */
 async function acquaint(which) {
   const { pid } = state();
-  const settings = ["", "FELTI_DEFAULT_PROVIDER=recorder", "FELTI_DEFAULT_MODEL=recorder", ""];
+  const settings = [
+    "",
+    `FELTI_RELEASE_URL=${address}`,
+    "FELTI_DEFAULT_PROVIDER=recorder",
+    "FELTI_DEFAULT_MODEL=recorder",
+    "",
+  ];
   NodeFS.appendFileSync(NodePath.join(FELTI.folder, "service.env"), settings.join("\n"));
   type("~/.local/bin/felti service restart");
   await until("the service to be another one", () => state() && state().pid !== pid);
@@ -245,6 +251,20 @@ await trial(async () => {
   type("~/.local/bin/felti service uninstall");
   await until("the server and the agent to end", () => !left(), 30);
   type("rm -r ~/.felti");
+  await update(false);
+  // Earlier servers have no browser check. Keep testing the line across that boundary too.
+  if (earlier.localeCompare("0.2.8", "en", { numeric: true }) >= 0) {
+    type("~/.local/bin/felti service uninstall");
+    await until("the server and the agent to end", () => !left(), 30);
+    type("rm -r ~/.felti");
+    NodeFS.writeFileSync(received, "");
+    NodeFS.writeFileSync(received + ".sessions", "");
+    await update(true);
+  }
+});
+
+async function update(browser) {
+  step(`${earlier} to ${version} during a turn by ${browser ? "browser" : "install line"}`);
   publish(files, earlier);
   await install();
   await answers(earlier);
@@ -255,12 +275,61 @@ await trial(async () => {
   await until("the agent to start", told("do: run 600"));
   const [shape, house] = [changes(), Object.keys(houses())];
   publish(files, version);
-  await install();
+  const from = asked.length;
+  if (browser) {
+    await older.ask("window.beforeUpdate = true");
+    await older.ask(`document.querySelector('a[href$="/household"]').click()`);
+    await older.click("[data-felti-updates]");
+    await until("the offered version", () =>
+      older.ask(`document.body.innerText.includes("${version}")`),
+    );
+    await older.ask(
+      "document.querySelector('[data-felti-updates]').scrollIntoView({block:'center'})",
+    );
+    await older.picture("offered");
+    await older.phone(true);
+    await until("phone layout", () => older.ask("innerWidth === 390"));
+    await older.ask(
+      "document.querySelector('[data-felti-updates]').scrollIntoView({block:'center'})",
+    );
+    await older.picture("phone-offer");
+    await older.click("[data-felti-machines] [data-sidebar-update] button");
+    await until("a warning about the working agent", () =>
+      older.ask("!!document.querySelector('[data-felti-update-working]')"),
+    );
+    await older.ask(
+      "Promise.all(document.querySelector('[role=alertdialog]').getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))).then(() => true)",
+    );
+    await older.picture("working");
+    await older.click("[role=alertdialog] button:last-child");
+  } else await install();
   await answers(version);
+  if (browser) {
+    NodeAssert.ok(asked.slice(from).includes("/SHA256SUMS"));
+    NodeAssert.ok(asked.slice(from).includes(`/v${version}/SHA256SUMS`));
+    NodeAssert.ok(
+      asked.slice(from).some((path) => path.endsWith(`/felti-${version}-linux-x64.tar.gz`)),
+    );
+    const archive = NodePath.join(FELTI.folder, "runtime/before-server-update.tar.zst");
+    NodeAssert.ok(NodeFS.statSync(archive).size > 0);
+    await until("the new window without a manual reload", () =>
+      older.ask("!window.beforeUpdate && !!document.querySelector('[data-felti-updates]')"),
+    );
+    await older.click("[data-felti-updates]");
+    await until("the current version", () =>
+      older.ask("/Felti is up to date|Стоит последняя версия/.test(document.body.innerText)"),
+    );
+    await older.ask(
+      "document.querySelector('[data-felti-updates]').scrollIntoView({block:'center'})",
+    );
+    await older.picture("new-version");
+    await older.phone(false);
+    await older.click("[data-felti-row=tosya]");
+  }
   closedToOthers();
   const goOn = "Continue where you left off";
   await until("the agent to go on", told(goOn));
-  await older.reload();
+  if (!browser) await older.reload();
   await older.kept();
   await older.begin("do: say After the update");
   await until("an answer after the update", () => older.says("After the update"));
@@ -269,7 +338,8 @@ await trial(async () => {
   const heard = NodeFS.readFileSync(received, "utf8");
   for (const words of [goOn, "do: run 600"])
     NodeAssert.equal(heard.split(words).length - 1, 1, `the agent heard: ${words}`);
-  await older.picture("after-the-update");
+  await older.picture(browser ? "after-the-button" : "after-the-update");
+  await older.close();
   const now = houses();
   NodeAssert.deepEqual(
     house.filter((file) => !(file in now)),
@@ -280,4 +350,4 @@ await trial(async () => {
   // Two builds of the same sources change nothing, and then there is nothing to go back to.
   const copy = NodePath.join(userdata(), "runtime/db-backup/before-last-update/database");
   if (changes() > shape) NodeAssert.ok(NodeFS.existsSync(copy), "no copy of the database");
-});
+}

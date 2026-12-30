@@ -1,3 +1,43 @@
+## 0.2.8
+
+**On a Mac** Felti no longer disappears from the screen and the Dock when the pointer passes over the portrait of an agent.
+
+**Felti on a server.** Check for updates and install them right from the browser, on a phone too. Felti saves a copy of the houses first and brings your window back afterwards. Until now such a window never learned of a new version.
+
+**In a conversation.** Progress updates use regular type, and only the final reply keeps its larger opening. Jobs and helpers fit in a short list with their latest words: open any row to see the work. Elapsed time stands beside the current action and each running job. In Report a problem you can see that recording is on, even when you dictate more into an existing draft.
+
+**Studio, with Kadrik 0.5.4.** Studio now holds everything you publish: reels, long videos, carousels, photos, posts and audio. Pick a kind with one press or search by words, month and stage. Leaf through a carousel, circle a spot or correct a line, and it goes into the conversation. On a phone you can write what to change right under a carousel, a post or a recording. Each kind of work has its own folder in the house. A render that goes on in the background stays on screen after the agent has replied, with how far it is and the length of the cut. A sample you sent no longer opens as an unfinished film, the picture on the tab stops blinking, and sounds play to the end.
+
+**An agent that already lives with you** now gets the new version of its craft in place. A built-in one updates together with Felti, by the same button. One you installed from a file takes the new file in its workshop, and the previous version can be brought back there. The name, portrait, character, memory, your rules and the work stay. If you and the update changed the same file, Felti says so, and the agent offers what to bring over.
+
+**Telegram.** Write in Felti, and the conversation stays there. If you leave before the work is done, the final answer reaches your phone. Write in Telegram, and you get the reply there. Pictures arrive with captions, several together as an album. A report brings its files with it and comes once.
+
+**Voice.** An agent answers with one voice message and its text right under it. The new local voices are fast on an ordinary processor, so they work on a server without a graphics card, and they read times, sums and dates as a person would. Each agent has a voice that suits its portrait and character. In Settings you can listen and choose another one, switch the model or connect a cloud voice. A model that understands sound hears your voice message as it is, without waiting for it to be typed out.
+
+**Settings.** What people change most is now on one page: subscriptions, devices, voice, look and sounds, each changed right there. Press a card to open its section. Everything else lives in one window, All settings, with a search. Doctor says at once when Codex has no sandbox and when that blocks its commands.
+
+**Also.** You can send more reports in an hour, and if the limit is reached your story and pictures stay in the window with the time to try again. Settings and agents see Blender installed in the workshop. On Linux Felti recognizes ComfyUI that is installed but not running.
+
+---
+
+**На Mac** Felti больше не пропадает с экрана и из Dock, когда проводишь мышкой по портрету агента.
+
+**Felti на сервере.** Обновление можно проверить и поставить прямо из браузера, в том числе с телефона. Перед этим Felti сохранит копию домов, а окно потом вернётся само. Раньше такое окно не узнавало о новых версиях.
+
+**В разговоре.** Реплики по ходу работы набраны обычным текстом, крупное начало осталось у итогового ответа. Дела и помощники собраны в короткий список: видно, кто что делает и что написал последним, а нажатие на строку открывает дело. Рядом с текущим действием и у каждого помощника видно, сколько времени прошло. В окне «Сообщить об ошибке» заметно, что запись идёт, даже когда диктуешь продолжение.
+
+**Студия, с Кадриком 0.5.4.** В Студии теперь всё, что ты выпускаешь: рилсы, длинные ролики, карусели, фотографии, посты и звук. Вид выбирается одним нажатием, работу можно найти по словам, месяцу и этапу. Карусель листается, а обведённое место или поправленная строка уходит в разговор. На телефоне под каруселью, постом или записью можно сразу написать, что поправить. Для каждого вида в доме своя папка. Пока ролик собирается в фоне, Студия показывает это и после ответа агента: сколько готово и какой длины версия. Присланный образец больше не открывается как незаконченный ролик, картинка на вкладке не мигает, звуки доигрывают до конца.
+
+**Агент, который уже живёт у тебя,** получает новую версию своего ремесла на месте. Встроенный обновляется вместе с Felti, той же кнопкой. Поставленному из файла дай новый файл в его мастерской, там же можно вернуть прежнюю версию. Имя, портрет, характер, память, твои правила и работы остаются. Если один и тот же файл поменяли и ты, и обновление, Felti это покажет, а агент предложит, что перенести.
+
+**Telegram.** Пишешь в окне Felti, и разговор остаётся там. Уйдёшь до конца работы, и итог придёт на телефон. Пишешь в Telegram, и ответ придёт туда же. Картинки приходят с подписью, несколько сразу собираются в альбом. Отчёт приносит с собой файлы и приходит один раз.
+
+**Голос.** Агент отвечает одним голосовым, текст стоит сразу под ним. Новые местные голоса быстро работают на обычном процессоре, поэтому подходят и серверу без видеокарты, а время, суммы и даты читают по-человечески. У каждого агента свой голос, под портрет и характер. В настройках можно послушать и выбрать другой, сменить модель или подключить облачный голос. Модель, которая понимает звук, слышит твоё голосовое сразу, не дожидаясь расшифровки.
+
+**Настройки.** То, что меняют чаще всего, собрано на одной странице: подписки, устройства, голос, вид и звуки, и меняется прямо там. Нажми на карточку, и откроется её раздел. Остальное живёт в одном окне «Все настройки» с поиском. Доктор сразу говорит, что у Codex нет песочницы и когда из-за этого не выполняются команды.
+
+**Ещё.** За час можно отправить больше сообщений об ошибках, а если дойдёшь до предела, рассказ и картинки останутся в окне и будет видно, когда повторить. Настройки и агенты видят Blender, который поставлен в мастерской. На Linux Felti узнаёт установленную, но не запущенную ComfyUI.
+
 ## 0.2.7
 
 **Studio, with Kadrik 0.5.3.** Ask for your first film in a conversation, and Studio opens beside it, so you see it being made. If something is already open there or the window is narrow, a dot on the Studio button tells you instead. Close Studio, and it stays closed: the next films wait behind the same dot.

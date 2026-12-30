@@ -106,6 +106,16 @@ jobs:
           sudo xcode-select --reset
           ! xcode-select -p
 
+      # The server stays silent where CI is set. An app opened by Explorer or the Finder does not get
+      # this shell's CI, so these machines were counted as new people.
+      - name: Not a person, so not counted
+        if: ${{ runner.os != 'Linux' }}
+        run: |
+          case "$RUNNER_OS" in
+            Windows) setx DO_NOT_TRACK 1 ;;
+            macOS) launchctl setenv DO_NOT_TRACK 1 ;;
+          esac
+
       - name: Try it
         run: |
           case "$STORY" in
