@@ -1,3 +1,15 @@
+## 0.2.7
+
+**Studio, with Kadrik 0.5.3.** Ask for your first film in a conversation, and Studio opens beside it, so you see it being made. If something is already open there or the window is narrow, a dot on the Studio button tells you instead. Close Studio, and it stays closed: the next films wait behind the same dot.
+
+**Also.** On Windows a notice leaves the screen by itself and still opens its conversation. A right-click menu opens in the window you clicked. A new separate window no longer lands exactly on the previous one. PowerPoint shows and Office templates open right in Felti. When you attach two files with the same name and size, undo brings back the right one. T3 Code inside is as of December 30.
+
+---
+
+**Студия, с Кадриком 0.5.3.** Попроси в разговоре первый ролик, и Студия сама откроется сбоку: видно, как он делается. Если там уже что-то открыто или окно узкое, вместо этого появится точка на кнопке «Студия». Закроешь Студию, и она останется закрытой, а следующие ролики отметит та же точка.
+
+**Ещё.** На Windows уведомление само уходит с экрана и по-прежнему открывает свой разговор. Меню по правой кнопке открывается в том окне, где ты нажал. Новое отдельное окно не ложится точно поверх прежнего. Показы PowerPoint и шаблоны Office открываются прямо в Felti. Если приложить два файла с одинаковым именем и размером, отмена вернёт именно тот, который ты убрал. T3 Code внутри — от 30 декабря.
+
 ## 0.2.6
 
 Mostly work inside: the code of agents, chats, deals and moving in now lives in smaller parts, so repairs reach you faster.
