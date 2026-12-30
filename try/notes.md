@@ -1,3 +1,19 @@
+## 0.2.6
+
+Mostly work inside: the code of agents, chats, deals and moving in now lives in smaller parts, so repairs reach you faster.
+
+**Updates.** The question before an update looks like the rest of Felti, without a grey band under it.
+
+**Studio.** When a draft becomes a finished version, the picture stays exactly where it was.
+
+---
+
+В основном работа внутри: код агентов, чатов, дел и переезда разложен на небольшие части, поэтому исправления будут доходить до тебя быстрее.
+
+**Обновления.** Вопрос перед обновлением выглядит как остальные окна Felti, без серой полосы внизу.
+
+**Студия.** Когда черновик становится готовой версией, картинка остаётся точно на месте.
+
 ## 0.2.5
 
 The loose ends of 0.2.4, tied up.
