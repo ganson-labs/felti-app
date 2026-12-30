@@ -1,3 +1,35 @@
+## 0.2.5
+
+The loose ends of 0.2.4, tied up.
+
+**Films.** Open a film from the conversation or from a helper's report, and Studio shows that very version. On the phone an accepted film no longer stands among those in preparation. The background removal kit installs again.
+
+**Work in a conversation.** A file an agent sends shows itself: a frame of the film, the picture or the first lines of the document. When an agent opens a deal and links to it, you see one card. Empty and stopped assignments stay out of Finished. If you spoke with a helper along the way, the lead can ask it what changed, without a recap of your talk. A link to another conversation carries the face of its agent and opens even without a caption.
+
+**On iPhone.** Search stays above the keyboard in Memory, Files and the model picker. In landscape the camera cutout no longer covers the buttons.
+
+**Telegram bots.** An invitation to create a bot can be cancelled and sent again. If Felti restarts or the connection drops halfway, it shows how to connect the bot you already have.
+
+**Copies.** Before a restore Felti checks for free space and shows how far it has got. A restore that stopped halfway can be repeated or called off, and the previous home stays whole.
+
+**Also.** A card opened at the bottom of the window comes up where you can read it. Promises say "Every day" instead of "Every 24 hours". The player copies the current frame again. A file with long lines opens where you left it. When a model fails to download, you see why. T3 Code inside is as of December 29.
+
+---
+
+Хвосты 0.2.4 закрыты.
+
+**Ролики.** Из разговора и из отчёта помощника Студия открывает именно ту версию ролика, которую тебе показали. На телефоне принятый ролик больше не числится в подготовке. Снова ставится набор для удаления фона.
+
+**Работа в разговоре.** Присланный файл видно сразу: кадр ролика, картинку или начало документа. Если агент открыл дело и дал на него ссылку, карточка одна. Пустые и остановленные поручения не попадают в «Готово». Если ты по ходу дела поговорил с помощником, ведущий может спросить у него, что изменилось, а сам разговор останется между вами. На ссылке в другой разговор видно лицо агента, и она открывается даже без подписи.
+
+**На iPhone.** Поиск в «Памяти», «Файлах» и списке моделей остаётся над клавиатурой. Когда телефон лежит на боку, вырез камеры не закрывает кнопки.
+
+**Боты в Telegram.** Приглашение создать бота можно отменить и отправить заново. Если Felti перезапустилась или связь оборвалась на полпути, она подскажет, как подключить уже созданного бота.
+
+**Копии.** Перед восстановлением Felti проверяет свободное место и показывает, сколько уже распаковано. Оборванное восстановление можно повторить или отменить, прежний дом останется цел.
+
+**Ещё.** Карточка, открытая у нижнего края окна, сама поднимается так, чтобы её было видно. В обещаниях теперь «Каждый день» вместо «Каждые 24 часа». В плеере снова копируется кадр. Файл с длинными строками открывается там, где ты остановился. Если модель не скачалась, видно почему. T3 Code внутри — от 29 декабря.
+
 ## 0.2.4
 
 Every screen drawn anew: you see the thing itself, and one press takes you inside.
