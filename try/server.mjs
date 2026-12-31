@@ -347,7 +347,9 @@ async function update(browser) {
     "files of the houses are gone",
   );
   console.log(`The database: ${shape} changes before, ${changes()} now`);
-  // Two builds of the same sources change nothing, and then there is nothing to go back to.
+  // Two builds of the same sources change nothing, and then there is nothing to go back to. An
+  // update from the window has the archive of the whole home instead, and its launcher drops its own.
   const copy = NodePath.join(userdata(), "runtime/db-backup/before-last-update/database");
-  if (changes() > shape) NodeAssert.ok(NodeFS.existsSync(copy), "no copy of the database");
+  if (!browser && changes() > shape)
+    NodeAssert.ok(NodeFS.existsSync(copy), "no copy of the database");
 }
