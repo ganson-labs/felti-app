@@ -293,7 +293,7 @@ async function update(browser) {
       "document.querySelector('[data-felti-updates]').scrollIntoView({block:'center'})",
     );
     await older.picture("phone-offer");
-    await older.click("[data-felti-machines] [data-sidebar-update] button");
+    await older.click(":has(> [data-felti-updates]) [data-sidebar-update] button");
     await until("a warning about the working agent", () =>
       older.ask("!!document.querySelector('[data-felti-update-working]')"),
     );
