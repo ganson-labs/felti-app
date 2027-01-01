@@ -50,7 +50,7 @@ export function publish(from, which) {
   files = from;
   // A second build that only stands in for the next release has no notes yet.
   const notes = NodePath.join(import.meta.dirname, "notes.md");
-  if (!NodeFS.readFileSync(notes, "utf8").includes(`## ${which}\n`))
+  if (!NodeFS.readFileSync(notes, "utf8").split(/\r?\n/).includes(`## ${which}`))
     NodeFS.appendFileSync(
       notes,
       `\n## ${which}\n\n**A trial.** Nobody gets it.\n\n---\n\n**Проба.** Её никто не получит.\n`,
