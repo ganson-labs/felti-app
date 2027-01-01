@@ -371,12 +371,14 @@ export async function openWindow(link, more = {}) {
       socket.send(JSON.stringify({ id: mine, method, params }));
     });
   // A page that loads anew under the question has not answered it: whoever waits asks again.
+  const unlessItLoads = (error) => {
+    const loads =
+      /navigated or closed|context was destroyed|Cannot find context|Not attached to an active page/;
+    if (!loads.test(error.message)) throw error;
+  };
   const ask = (expression) =>
     send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }).catch(
-      (error) => {
-        if (!/navigated or closed|context was destroyed|Cannot find context/.test(error.message))
-          throw error;
-      },
+      unlessItLoads,
     );
   const press = (name) =>
     until(`the button ${name}`, () =>
@@ -439,7 +441,8 @@ export async function openWindow(link, more = {}) {
             mobile: true,
           })
         : send("Emulation.clearDeviceMetricsOverride", {}),
-    reload: () => send("Page.reload", {}),
+    // After an update the page loads anew by itself, perhaps at this very moment.
+    reload: () => send("Page.reload", {}).catch(unlessItLoads),
     /** For a browser. Felti itself is closed with `quit`. */
     async close() {
       child.kill();
