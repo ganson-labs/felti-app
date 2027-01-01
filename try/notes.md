@@ -1,3 +1,23 @@
+## 0.2.11
+
+**Made today, with Kadrik 0.5.9.** The row with your agent’s own videos holds last night and today, and yesterday’s move to Content at midnight. It is the same on the phone and in the Studio. When the agent made nothing by itself, there is no row.
+
+**A video your agent releases itself no longer asks you to accept it.** If you agreed that it posts without your look, the video stands in Made today with its hour. Send a correction or remove it, and your agent calls the release off.
+
+**Your correction no longer waits.** What you write in the middle of the work reaches the agent sooner, even while your other conversations are busy.
+
+**Grok Build does more.** It keeps a goal, branches a conversation with its whole history, shows pictures and searches the web. In the modes where you decide, it asks first.
+
+---
+
+**Сделано за сегодня, с Кадриком 0.5.9.** В ряду с роликами, которые агент сделал сам, теперь эта ночь и сегодняшний день, а вчерашние в полночь уходят в «Контент». На телефоне и в Студии одинаково. Если сам он ничего не делал, ряда нет.
+
+**Ролик, который агент выпускает сам, больше не просит его принять.** Если вы договорились, что он выкладывает без твоего просмотра, ролик стоит в «Сделано за сегодня» с часом выхода. Пришлёшь правку или уберёшь ролик — агент снимет выход.
+
+**Поправка больше не ждёт.** Напишешь посреди работы — агент прочтёт раньше, даже если заняты другие разговоры.
+
+**Grok Build умеет больше.** Держит цель, ветвит разговор со всей историей, показывает картинки и ищет в сети. В режимах, где решаешь ты, сначала спрашивает.
+
 ## 0.2.10
 
 **Felti updates itself.** At a quiet hour, when your agents are free and you are not around, it takes the new version, and your agent tells you in one line what is new. A version has to be out for a day first. If it does not start, the former one comes back. To decide for yourself each time, turn it off in Settings, on your computer’s card. Get this version by hand once more, and the next ones come on their own.
