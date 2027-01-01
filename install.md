@@ -30,11 +30,13 @@ irm https://felti.ganson.io/install.ps1 | iex
 
 The command succeeds and its last words are that Felti is open: `Felti is open`, `already installed and open`, `It stays, and it is open`. In Russian on a Russian system: `открыта`. On a server they are that Felti `works in the background`, `работает в фоне`. With a window, ask the person whether they see it. Any other end is an error with one sentence about what happened and whether something changed. Pass that sentence on.
 
+The makers of Felti do not learn of such an end by themselves. Below the sentence there is one more line that tells them, and what exactly it sends: the step, the version and the system. Show it to the person and run it only if they say yes. A person who ran the install in their own terminal is asked there.
+
 ## Only the person can
 
 - choose who will live with them, and sign in to Claude, ChatGPT or Google in the window
 - answer a question of the system, if it asks one
-- turn off Smart App Control on Windows, if the line says that it is in the way
+- decide what to do when Smart App Control on Windows did not let Felti in. Felti has no paid signature yet, and that protection stops such programs whatever they are. Offer another computer first, a Mac, Linux or a Windows without it, or to wait until Felti is signed. Turning it off is the person’s own decision: it goes off for every program at once
 
 ## T3 Code on the same computer
 
