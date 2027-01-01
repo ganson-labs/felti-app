@@ -309,6 +309,8 @@ export async function command(app, ...args) {
 }
 /** The window that was opened last. */
 let shown;
+/** The port it was asked through. */
+let lastPort = 9333;
 /**
  * Opens Felti so that this program can use its window, and answers with the ways to do that. With a
  * link it is a browser that opens it, for a Felti that has no window of its own. `more` are
@@ -321,7 +323,10 @@ export async function openWindow(link, more = {}) {
     FELTI_DEFAULT_PROVIDER: "recorder",
     FELTI_DEFAULT_MODEL: "recorder",
   };
-  const port = "--remote-debugging-port=9333";
+  // Each window gets a port of its own. What a Felti starts inherits the port it listens on, and the
+  // watch over an update (FeltiReturnWatch.ts) holds the former one for half a minute longer.
+  const at = `http://127.0.0.1:${++lastPort}/json`;
+  const port = `--remote-debugging-port=${lastPort}`;
   // On a Mac as a person does: a program started by its file gets a second icon in the Dock.
   const [program, ...args] = link
     ? [
@@ -348,7 +353,7 @@ export async function openWindow(link, more = {}) {
   });
   child.unref();
   const page = await until("Felti's window", async () => {
-    const pages = await fetch("http://127.0.0.1:9333/json/list")
+    const pages = await fetch(`${at}/list`)
       .then((response) => response.json())
       .catch(() => []);
     return pages.find((page) => page.type === "page" && /^felti|^http/.test(page.url));
@@ -450,7 +455,7 @@ export async function openWindow(link, more = {}) {
     /** For a browser. Felti itself is closed with `quit`. */
     async close() {
       child.kill();
-      const open = () => fetch("http://127.0.0.1:9333/json/version").catch(() => undefined);
+      const open = () => fetch(`${at}/version`).catch(() => undefined);
       await until("the browser to close", async () => !(await open()));
     },
   };
