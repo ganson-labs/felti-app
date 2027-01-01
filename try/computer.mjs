@@ -178,9 +178,13 @@ export function changes() {
     db.close();
   }
 }
-/** Takes back the database from before the last update: an earlier Felti cannot read a newer one. */
+/**
+ * Takes back the database from before the last update: an earlier Felti cannot read a newer one.
+ * An update that leaves the database as it is makes no copy, and then the present one serves both.
+ */
 export function databaseFromBefore() {
   const kept = NodePath.join(userdata(), "runtime", "db-backup", "before-last-update");
+  if (!NodeFS.existsSync(kept)) return;
   const database = NodePath.join(userdata(), "statev2.sqlite");
   for (const end of ["", "-wal", "-shm"]) {
     NodeFS.rmSync(database + end, { force: true });
