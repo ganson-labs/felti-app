@@ -96,13 +96,14 @@ function session(text) {
   return row.split(" ")[0];
 }
 /** Gives the service the free agent, which it takes when it starts, and meets somebody in a browser. */
-async function acquaint(which) {
+async function acquaint(which, more = []) {
   const { pid } = state();
   const settings = [
     "",
     `FELTI_RELEASE_URL=${address}`,
     "FELTI_DEFAULT_PROVIDER=recorder",
     "FELTI_DEFAULT_MODEL=recorder",
+    ...more,
     "",
   ];
   NodeFS.appendFileSync(NodePath.join(FELTI.folder, "service.env"), settings.join("\n"));
@@ -261,7 +262,46 @@ await trial(async () => {
     NodeFS.writeFileSync(received + ".sessions", "");
     await update(true);
   }
+  if (earlier.localeCompare("0.2.10", "en", { numeric: true }) >= 0) {
+    type("~/.local/bin/felti service uninstall");
+    await until("the server and the agent to end", () => !left(), 30);
+    type("rm -r ~/.felti");
+    NodeFS.writeFileSync(received, "");
+    NodeFS.writeFileSync(received + ".sessions", "");
+    await byItself();
+  }
 });
+
+/** Nobody presses anything. The launcher's way back is tried by T3 Code's own tests. */
+async function byItself() {
+  step(`${earlier} becomes ${version} by itself once its agent is done`);
+  publish(files, earlier);
+  await install();
+  await answers(earlier);
+  publish(files, version);
+  // Nobody can wait here for a day.
+  const soon = ["FELTI_UPDATE_AGE_MS=0", "FELTI_UPDATE_QUIET_MS=20000"];
+  const older = await acquaint(earlier, [...soon, "FELTI_AUTONOMY_TICK_MS=2000"]);
+  const { pid } = state();
+  await older.begin("do: run 90");
+  await until("the agent to start", told("do: run 90"));
+  await until("the answer", () => older.says("Finished."));
+  NodeAssert.equal(state().pid, pid, "the service restarted under the hands of its agent");
+  await until(`${version} to start`, () => state()?.serverVersion === version, 300);
+  await answers(version);
+  closedToOthers();
+  await older.reload();
+  await older.kept();
+  for (const words of ["After the update", "And later"]) {
+    await older.begin(`do: say ${words}`);
+    await until(words, () => older.says(words));
+  }
+  const heard = NodeFS.readFileSync(received, "utf8");
+  const news = /Felti updated itself while|Felti сама обновилась,/g;
+  NodeAssert.equal([...heard.matchAll(news)].length, 1, "the agent hears of it in one turn");
+  await older.picture("updated-by-itself");
+  await older.close();
+}
 
 async function update(browser) {
   step(`${earlier} to ${version} during a turn by ${browser ? "browser" : "install line"}`);

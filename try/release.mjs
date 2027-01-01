@@ -8,6 +8,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeStreamPromises from "node:stream/promises";
+import { listReleases } from "./releases.mjs";
 
 const [files, address, site, part] = process.argv.slice(2);
 const notes = NodeFS.readFileSync(new URL("notes.md", import.meta.url), "utf8").replaceAll(
@@ -82,7 +83,7 @@ if (versions.size !== 1)
   throw new Error(`One release has one version, here are: ${[...versions].join(", ") || "none"}.`);
 
 const [version] = versions;
-releaseNotes(version);
+const { note, ru } = releaseNotes(version);
 // Electron's {version, note} works in older apps. Felti also carries the other language so
 // switching the window's language doesn't require another update check.
 const history = Array.from(releases.values())
@@ -91,8 +92,12 @@ const history = Array.from(releases.values())
   .map(({ version, note, ru }) => ({ version, note, ru }));
 for (const [name, list] of lists) {
   if (/^releaseNotes:/m.test(list)) throw new Error(`${name} already has release notes.`);
-  write(name, `${list.trimEnd()}\nreleaseNotes: ${JSON.stringify(history)}\n`);
+  const whole = `${list.trimEnd()}\nreleaseNotes: ${JSON.stringify(history)}\n`;
+  write(name, whole);
+  // A Felti that updates itself takes this very release, even when a newer one is out.
+  write(`v${version}/${name}`, whole);
 }
+write(`v${version}/release.json`, JSON.stringify({ version, at: Date.now(), note, ru }) + "\n");
 const sums = [];
 for (const name of names.filter((name) =>
   /^(Felti-.+\.(exe|dmg|zip|AppImage)|felti-.+\.tar\.gz)$/.test(name),
@@ -107,4 +112,5 @@ write(`v${version}/SHA256SUMS`, sums.join(""));
 
 for (const name of ["install.sh", "install.ps1", "install.md"])
   write(name, NodeFS.readFileSync(NodePath.join(import.meta.dirname, name)));
+listReleases(site);
 console.log(`Felti ${version}: ${NodeFS.readdirSync(site).join(", ")}`);

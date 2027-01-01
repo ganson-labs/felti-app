@@ -1,3 +1,27 @@
+## 0.2.10
+
+**Felti updates itself.** At a quiet hour, when your agents are free and you are not around, it takes the new version, and your agent tells you in one line what is new. A version has to be out for a day first. If it does not start, the former one comes back. To decide for yourself each time, turn it off in Settings, on your computer’s card. Get this version by hand once more, and the next ones come on their own.
+
+**Something in Felti is broken? Tell your agent.** It writes the report, and the card comes where you talk, in Telegram too. You read the whole text and press Send, Send with the conversation or Don’t send. Nothing leaves without your press.
+
+**One stuck program no longer takes away the rest.** An agent could lose all its tools because one of them hung. Now the others keep working.
+
+**Ideas on your phone, with Kadrik 0.5.8.** Swipe an idea aside when you don’t want it. Undo brings it back. When you post a video to one place yourself, its page gives the file made for that place, with the cover and caption.
+
+**Kadrik 0.5.8.** Documents, counters and diagrams are made as flat graphics, so the letters stay sharp. The first word of a video no longer starts on frame zero, where a phone could swallow its first syllable. Clearing away thousands of frames no longer restarts Felti.
+
+---
+
+**Felti обновляется сама.** В тихий час, когда агенты свободны и тебя рядом нет, она ставит новую версию, а агент одной строкой скажет, что в ней нового. Берёт только ту, что уже сутки у людей. Если новая не запустится, вернётся прежняя. Хочешь каждый раз решать сам — выключи это в настройках, в карточке компьютера. Эту версию поставь ещё руками, дальше они будут приходить сами.
+
+**Что-то в Felti сломалось? Скажи агенту.** Он сам напишет сообщение, и карточка придёт туда, где вы говорите, в Telegram тоже. Прочитаешь весь текст и нажмёшь «Отправить», «Отправить с разговором» или «Не отправлять». Без твоего нажатия не уйдёт ничего.
+
+**Одна зависшая программа не забирает остальные.** Раньше агент мог остаться без всех инструментов из-за одного зависшего. Теперь остальные работают.
+
+**Идеи на телефоне, с Кадриком 0.5.8.** Не нужна идея — смахни её в сторону. «Отменить» вернёт. Если на одну площадку выкладываешь сам, страница ролика даёт файл именно для неё, с обложкой и подписью.
+
+**Кадрик 0.5.8.** Документы, счётчики и схемы он собирает плоской графикой, буквы остаются резкими. Первое слово ролика не начинается с нулевого кадра, где телефон мог съесть первый слог. Уборка тысяч кадров больше не перезапускает Felti.
+
 ## 0.2.9
 
 **Your words stay.** In 0.2.8 a message you had not sent yet could disappear when Move & return opened over the conversation. It stays now.

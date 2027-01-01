@@ -21,8 +21,8 @@ on:
           - '["windows-2025"]'
           - '["macos-15"]'
       stories:
-        description: What to try, any of these. The first and the last can do without the next version
-        default: '["the line", "over Felti", "T3 Code first", "Felti first", "a server"]'
+        description: What to try, any of these. "the line" and "a server" can do without the next version
+        default: '["the line", "over Felti", "T3 Code first", "Felti first", "a server", "by itself"]'
       t3code:
         description: The real T3 Code to put beside Felti
         default: 0.1.18
@@ -124,6 +124,7 @@ jobs:
             'T3 Code first') story=(try/beside.mjs files "$THEIRS" t3) ;;
             'Felti first') story=(try/beside.mjs files "$THEIRS" felti) ;;
             'a server') story=(try/server.mjs files) ;;
+            'by itself') story=(try/itself.mjs files) ;;
           esac
           ${{ runner.os == 'Linux' && matrix.story != 'a server' && 'dbus-run-session xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24"' || '' }} \
             node "${story[@]}" "$VERSION" ${NEXT:+"$NEXT"}

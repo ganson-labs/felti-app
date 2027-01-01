@@ -48,6 +48,13 @@ if (mac) NodeChildProcess.spawnSync("launchctl", ["setenv", "FELTI_RELEASE_URL",
 /** From now on the line and the Update button find this version. `from` holds a folder for each. */
 export function publish(from, which) {
   files = from;
+  // A second build that only stands in for the next release has no notes yet.
+  const notes = NodePath.join(import.meta.dirname, "notes.md");
+  if (!NodeFS.readFileSync(notes, "utf8").includes(`## ${which}\n`))
+    NodeFS.appendFileSync(
+      notes,
+      `\n## ${which}\n\n**A trial.** Nobody gets it.\n\n---\n\n**Проба.** Её никто не получит.\n`,
+    );
   const { status } = NodeChildProcess.spawnSync(
     process.execPath,
     [
@@ -216,13 +223,17 @@ export async function until(what, look, seconds = 120) {
   }
   throw new Error(`Waited ${seconds} s for ${what}.`);
 }
-export const answers = (which, app = FELTI) =>
-  until(`${app.name} ${which} to answer`, async () => {
-    const now = state(app);
-    // The record of the one before stays until the next one has started.
-    if (now?.serverVersion !== which || !alive(now.pid)) return;
-    return (await fetch(now.origin).catch(() => undefined))?.ok && now;
-  });
+export const answers = (which, app = FELTI, seconds = 120) =>
+  until(
+    `${app.name} ${which} to answer`,
+    async () => {
+      const now = state(app);
+      // The record of the one before stays until the next one has started.
+      if (now?.serverVersion !== which || !alive(now.pid)) return;
+      return (await fetch(now.origin).catch(() => undefined))?.ok && now;
+    },
+    seconds,
+  );
 
 /** The whole screen, as the person sees it, with any window of the system over the app. */
 export async function photograph(name, wait = 12) {
@@ -296,10 +307,12 @@ export async function command(app, ...args) {
 let shown;
 /**
  * Opens Felti so that this program can use its window, and answers with the ways to do that. With a
- * link it is a browser that opens it, for a Felti that has no window of its own.
+ * link it is a browser that opens it, for a Felti that has no window of its own. `more` are
+ * variables for Felti itself.
  */
-export async function openWindow(link) {
+export async function openWindow(link, more = {}) {
   const settings = {
+    ...more,
     FELTI_RELEASE_URL: address,
     FELTI_DEFAULT_PROVIDER: "recorder",
     FELTI_DEFAULT_MODEL: "recorder",
