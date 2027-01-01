@@ -80,7 +80,12 @@ async function theirConversation() {
   const project = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "project-"));
   await command(T3, "project", "add", project);
   const agent = ["--provider", "recorder", "--model", "default"];
-  const started = await command(T3, "thread", "start", project, "do: say Kept by T3", ...agent);
+  // It has only just opened and may not know yet which models the agent offers.
+  const started = await until("T3 Code to learn the agent's models", () =>
+    command(T3, "thread", "start", project, "do: say Kept by T3", ...agent).catch((error) => {
+      if (!/is not advertised by provider/.test(error.message)) throw error;
+    }),
+  );
   const id = started.trim().split(/\s+/).at(-1);
   const conversation = {
     begin: (text) => command(T3, "thread", "send", id, text),

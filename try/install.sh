@@ -10,6 +10,7 @@
 #   FELTI_VERSION=0.2.0       that version instead of the newest one
 #   FELTI_APP_DIR=<folder>    where the app goes
 #   FELTI_RELEASE_URL=<url>   another place of the releases, to try one before it is published
+#   FELTI_TELL="<step>"       installs nothing, tells the makers of Felti where an install stopped
 set -eu
 
 # Whoever reads the system in Russian is told everything in Russian, others in English.
@@ -21,9 +22,11 @@ esac
 say() {
   if [ "$russian" = yes ]; then printf '  %s\n' "$2" >&2; else printf '  %s\n' "$1" >&2; fi
 }
+# The third word names the step for the makers of Felti. Without a connection there is no telling them.
 fail() {
   printf '\n' >&2
   say "$1" "$2"
+  [ -z "${3:-}" ] || ask "$3" "${version:-}"
   printf '\n' >&2
   exit 1
 }
@@ -35,6 +38,53 @@ get() {
     else curl -fsSL --retry 3 "$1" -o "$2"; fi
   elif [ "${3:-}" = progress ] && [ -t 2 ]; then wget -q --show-progress "$1" -O "$2"
   else wget -q "$1" -O "$2"; fi
+}
+
+# What the makers of Felti are told, whole: the step, the version and the system.
+about() {
+  step="$(printf '%s' "$1" | tr -cd 'A-Za-z0-9._-')"
+  of="$(printf '%s' "${2:-}" | tr -cd 'A-Za-z0-9._-')"
+  kind="$(uname -s)"
+  cpu="$(uname -m | tr -cd 'A-Za-z0-9._-')"
+  if [ "$kind" = Darwin ]; then os="macOS $(sw_vers -productVersion)"
+  else os="$(sed -n 's/^PRETTY_NAME=//p' /etc/os-release 2>/dev/null || true)"; fi
+  os="$(printf '%s' "${os:-$kind}" | tr -cd 'A-Za-z0-9 ._()-' | cut -c1-100)"
+}
+tell() {
+  about "$1" "${2:-}"
+  id="$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen | tr 'A-Z' 'a-z')"
+  kind="$(printf '%s' "$kind" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')"
+  body="{\"id\":\"$id\",\"text\":\"The install stopped: $step\",\"app\":{\"version\":\"$of\",\"platform\":\"$kind\",\"system\":\"$os\",\"arch\":\"$cpu\"}}"
+  to="${FELTI_REPORTS_URL:-https://felti-reports.ganson.io/report}"
+  if { if command -v curl >/dev/null 2>&1; then
+    curl -fsS --max-time 20 -H 'content-type: application/json' -d "$body" "$to" -o /dev/null
+  else wget -q --timeout=20 --tries=1 --header='content-type: application/json' --post-data="$body" "$to" -O /dev/null; fi; } 2>/dev/null; then
+    say "Thank you, it got there." "Спасибо, дошло."
+  else
+    say "It did not get there." "Не дошло."
+    return 1
+  fi
+}
+# Nothing is sent without the person's yes. An agent that ran the line cannot give it: it gets words
+# to ask its person with, and is not left with a question that waits for ever.
+ask() {
+  about "$1" "$2"
+  all="$step, ${of:+Felti $of, }$os, $cpu"
+  printf '\n' >&2
+  if [ -t 2 ] && (: </dev/tty) 2>/dev/null &&
+    ! env | grep -Eq '^(AI_AGENT|CLAUDECODE|CODEX_|CURSOR_AGENT|GEMINI_CLI|OPENCODE|T3CODE_)[A-Z_]*='; then
+    say "Tell the makers of Felti where it stopped? Only this will be sent: $all." \
+      "Сообщить разработчику, на чём остановилось? Уйдёт только это: $all."
+    say "Type yes, or press Enter to send nothing." "Напиши «да» или нажми Enter, чтобы ничего не отправлять."
+    printf '  > ' >&2
+    read -r answer </dev/tty || answer=
+    # Not [yYдД]*: dash takes a Cyrillic letter for two.
+    case "$answer" in y* | Y* | д* | Д*) tell "$1" "$2" || true ;; esac
+  else
+    say "The makers of Felti do not know about this. With the person's yes, this line tells them where it stopped, and only this is sent: $all." \
+      "Разработчик Felti об этом не узнает. Если человек согласен, эта строка сообщит, на чём остановилось. Уйдёт только это: $all."
+    printf '  curl -fsSL https://felti.ganson.io/install.sh | FELTI_TELL="%s" sh\n' "$step${of:+ $of}" >&2
+  fi
 }
 # This computer's own Felti: never through somebody's proxy, and never for long.
 answers() {
@@ -127,10 +177,10 @@ back() {
     rm -rf "$app"
     mv "$work/old" "$app"
   fi
-  [ -e "$app" ] || fail "$1" "$2"
+  [ -e "$app" ] || fail "$1" "$2" "$3"
   launch "$app" || true
   fail "$1 The earlier Felti is back. Your agents and conversations are as they were." \
-    "$2 Прежняя Felti снова на месте. Агенты и разговоры не тронуты."
+    "$2 Прежняя Felti снова на месте. Агенты и разговоры не тронуты." "$3"
 }
 
 # Without a screen: the service of this version, started now and with the computer.
@@ -145,7 +195,7 @@ serve() {
       ${FELTI_VERSION:+--allow-downgrade} >&2
   ) ||
     fail "Felti $version is here but does not run in the background. The reason is above. After that, run this line again." \
-      "Felti $version на месте, но в фоне не работает. Причина выше. Когда исправишь, запусти эту строку ещё раз."
+      "Felti $version на месте, но в фоне не работает. Причина выше. Когда исправишь, запусти эту строку ещё раз." service
   n=0
   while [ "$n" -lt 180 ]; do
     origin="$(sed -n 's/.*"origin":"\([^"]*\)".*/\1/p' "$state" 2>/dev/null || true)"
@@ -160,10 +210,15 @@ serve() {
     sleep 1
   done
   fail "Felti is installed but does not answer. What it says: ${state%/*}/logs/boot-service.log" \
-    "Felti установлена, но не отвечает. Что она говорит: ${state%/*}/logs/boot-service.log"
+    "Felti установлена, но не отвечает. Что она говорит: ${state%/*}/logs/boot-service.log" service-silent
 }
 
 main() {
+  if [ -n "${FELTI_TELL:-}" ]; then
+    # shellcheck disable=SC2086 # The step and, after a space, the version.
+    tell $FELTI_TELL
+    return
+  fi
   machine="$(uname -m)"
   # A terminal under Rosetta, or a program made for Intel, says x86_64 on Apple silicon too.
   [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" != 1 ] || machine=arm64
@@ -172,13 +227,13 @@ main() {
     "Linux x86_64") system=linux file='-x86_64\.AppImage' room=1 ;;
     "Linux aarch64") system=linux file='-arm64\.AppImage' room=1 ;;
     Darwin*) fail "Felti needs a Mac with Apple silicon (M1 or newer). There is none for Intel yet." \
-      "Для Felti нужен Mac с процессором Apple (M1 или новее). Для Intel её пока нет." ;;
-    *) fail "There is no Felti for $(uname -s) $machine yet." "Для $(uname -s) $machine Felti пока нет." ;;
+      "Для Felti нужен Mac с процессором Apple (M1 или новее). Для Intel её пока нет." mac-intel ;;
+    *) fail "There is no Felti for $(uname -s) $machine yet." "Для $(uname -s) $machine Felti пока нет." no-such-system ;;
   esac
   if [ "$system" = mac ]; then
     macos="$(sw_vers -productVersion)"
     [ "${macos%%.*}" -ge 13 ] || fail "Felti needs macOS 13 or newer, and this is $macos." \
-      "Для Felti нужна macOS 13 или новее, а здесь $macos."
+      "Для Felti нужна macOS 13 или новее, а здесь $macos." macos-old
     profile="$HOME/Library/Application Support/felti"
     folder="${FELTI_APP_DIR:-/Applications}"
     # Without the right to change it there, or with another person's Felti in it, a folder of one's own.
@@ -193,7 +248,7 @@ main() {
       # Somebody's desktop, reached from another computer: its window has to open there.
       [ ! -e "$app" ] ||
         fail "Felti opens a window, and there is no screen here. Run this line on the computer itself." \
-          "Felti открывает окно, а экрана здесь нет. Запусти эту строку на самом компьютере."
+          "Felti открывает окно, а экрана здесь нет. Запусти эту строку на самом компьютере." no-screen
       system=server
       case "$machine" in x86_64) file='-linux-x64\.tar\.gz' ;; *) file='-linux-arm64\.tar\.gz' ;; esac
       folder="${FELTI_HOME:-$HOME/.felti}/runtime/versions"
@@ -204,7 +259,7 @@ main() {
   # Beside its future place, so the last step is a rename and never half a copy.
   mkdir -p "$folder" 2>/dev/null && work="$(mktemp -d "$folder/.felti-XXXXXX" 2>/dev/null)" ||
     fail "There is no right to write into $folder. Nothing was changed." \
-      "Нет права писать в папку $folder. Ничего не изменилось."
+      "Нет права писать в папку $folder. Ничего не изменилось." no-right
   # Interrupted between the last two renames, the earlier Felti still goes back.
   trap '[ ! -e "$work/old" ] || [ -e "$app" ] || mv "$work/old" "$app"; rm -rf "$work"' EXIT
   trap 'exit 129' HUP
@@ -220,7 +275,7 @@ main() {
     fail "Some other page answered instead of Felti. Perhaps this Wi-Fi wants you to sign in first: open any site in a browser, then run this line again. Nothing was changed." \
       "Вместо Felti ответила чужая страница. Возможно, этот Wi-Fi просит сначала войти: открой любой сайт в браузере и запусти строку ещё раз. Ничего не изменилось."
   line="$(grep -e "$file\$" "$work/sums" | head -n 1)"
-  [ -n "$line" ] || fail "There is no Felti for this computer yet." "Для этого компьютера Felti пока нет."
+  [ -n "$line" ] || fail "There is no Felti for this computer yet." "Для этого компьютера Felti пока нет." no-file
   # The address of a file names its version: …/v0.2.0/Felti-….
   version="$(printf '%s' "$line" | sed -n 's|.*/v\{0,1\}\([0-9][0-9.]*\)/[^/]*$|\1|p')"
   if [ "$system" = server ]; then
@@ -244,9 +299,9 @@ main() {
     elif [ "$have" = "$version" ]; then
       if whole; then
         close || fail "Felti does not close. Close it yourself and run this line again." \
-          "Felti не закрывается. Закрой её и запусти эту строку ещё раз."
+          "Felti не закрывается. Закрой её и запусти эту строку ещё раз." not-closed
         opens || fail "Felti $version is installed but did not open. Try to open it from here: $app" \
-          "Felti $version установлена, но не открылась. Попробуй открыть её отсюда: $app"
+          "Felti $version установлена, но не открылась. Попробуй открыть её отсюда: $app" same-not-open
         already && return
       fi
       say "The Felti on this computer is damaged. Repairing it: your agents and conversations stay." \
@@ -254,7 +309,7 @@ main() {
     # Asked for by its number, an earlier one is what the person wants.
     elif [ -z "${FELTI_VERSION:-}" ] && newer "$have" "$version"; then
       shown "$have" || opens || fail "Felti $have on this computer is newer than $version, the one given out here, and it did not open. Nothing was changed. Try to open it from here: $app" \
-        "Felti $have на этом компьютере новее, чем $version, которую мы раздаём, но она не открылась. Ничего не изменилось. Попробуй открыть её отсюда: $app"
+        "Felti $have на этом компьютере новее, чем $version, которую мы раздаём, но она не открылась. Ничего не изменилось. Попробуй открыть её отсюда: $app" newer-not-open
       say "Felti $have on this computer is newer than $version, the one given out here. It stays, and it is open." \
         "Felti $have на этом компьютере новее, чем $version, которую мы раздаём. Она остаётся и уже открыта."
       return
@@ -266,21 +321,21 @@ main() {
   free="$(df -Pk "$folder" | awk 'NR == 2 { print int($4 / 1048576) }')"
   [ "$free" -ge "$room" ] ||
     fail "Felti needs $room GB of free space, and there is less in $folder. Nothing was changed." \
-      "Для Felti нужно $room ГБ свободного места, а в $folder меньше. Ничего не изменилось."
+      "Для Felti нужно $room ГБ свободного места, а в $folder меньше. Ничего не изменилось." no-room
   download="$work/download"
   say "Downloading Felti $version, about 250 MB…" "Скачиваем Felti $version, около 250 МБ…"
   get "${line#*  }" "$download" progress ||
     fail "The download stopped. Nothing was changed. Run this line again." \
-      "Загрузка прервалась. Ничего не изменилось. Запусти эту строку ещё раз."
+      "Загрузка прервалась. Ничего не изменилось. Запусти эту строку ещё раз." "download-$?"
   [ "$(sha256 "$download")" = "${line%% *}" ] ||
     fail "The file did not arrive whole. Nothing was changed. Run this line again." \
-      "Файл пришёл повреждённым. Ничего не изменилось. Запусти эту строку ещё раз."
+      "Файл пришёл повреждённым. Ничего не изменилось. Запусти эту строку ещё раз." checksum
 
   if [ "$system" = server ]; then
     mkdir "$work/new"
     tar -xzf "$download" -C "$work/new" --strip-components=1 && "$work/new/felti" --version >/dev/null ||
       fail "Felti does not run on this system. Nothing was changed." \
-        "На этой системе Felti не запускается. Ничего не изменилось."
+        "На этой системе Felti не запускается. Ничего не изменилось." does-not-run
     # The mark by which the service knows a whole copy (apps/server/src/cloud/pinnedRuntime.ts).
     printf '%s\n' "$version" >"$work/new/.install-complete"
     rm -rf "${folder:?}/$version"
@@ -291,7 +346,7 @@ main() {
   if [ "$system" = mac ]; then
     mkdir "$work/new"
     ditto -x -k "$download" "$work/new" || fail "Could not unpack Felti. Nothing was changed." \
-      "Не удалось распаковать Felti. Ничего не изменилось."
+      "Не удалось распаковать Felti. Ничего не изменилось." unpack
     new="$work/new/Felti.app"
   else
     new="$download"
@@ -301,14 +356,14 @@ main() {
   # Another line, or the Update button, may have been quicker than this download.
   if shown "$version"; then already && return; fi
   close || fail "Felti does not close. Close it yourself and run this line again." \
-    "Felti не закрывается. Закрой её и запусти эту строку ещё раз."
+    "Felti не закрывается. Закрой её и запусти эту строку ещё раз." not-closed
   if [ -e "$app" ]; then
-    mv "$app" "$work/old" || back "Could not replace $app." "Не удалось заменить $app."
+    mv "$app" "$work/old" || back "Could not replace $app." "Не удалось заменить $app." replace
   # Taken away with its start at login and put back: it opens with the system again, so that feltis
   # keep what they promised for a certain time. This mark says that it was arranged once already.
   else rm -f "$profile/felti-login-item"
   fi
-  mv "$new" "$app" || back "Could not put Felti into $folder." "Не удалось положить Felti в $folder."
+  mv "$new" "$app" || back "Could not put Felti into $folder." "Не удалось положить Felti в $folder." put
 
   say "Opening Felti…" "Открываем Felti…"
   if opens; then
@@ -316,9 +371,9 @@ main() {
     return
   fi
   [ -e "$work/old" ] || fail "Felti is installed but did not open. Try to open it from here: $app" \
-    "Felti установлена, но не открылась. Попробуй открыть её отсюда: $app"
+    "Felti установлена, но не открылась. Попробуй открыть её отсюда: $app" not-open
   close || true
-  back "The new Felti did not open." "Новая Felti не открылась."
+  back "The new Felti did not open." "Новая Felti не открылась." not-open
 }
 
 # The last line, so half a script does nothing.
